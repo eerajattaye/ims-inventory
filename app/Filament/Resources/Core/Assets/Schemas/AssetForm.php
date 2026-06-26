@@ -38,7 +38,7 @@ class AssetForm
                             ->icon('heroicon-o-clipboard-document-list')
                             ->schema([
                                 Section::make()->schema([
-                                    FlexTextInput::make('asset_tag')
+                                    TextInput::make('asset_tag')
                                         ->label('Asset Tag')
                                         ->prefixIcon('heroicon-o-tag')
                                         ->helperText('Auto-generated and read-only. Format: ASSET-XXXXX.')
@@ -51,25 +51,12 @@ class AssetForm
                                         ->extraAttributes(['class' => 'opacity-75']),
 
                                     // ── Asset Type ──
-                                    SelectField::make('asset_type_id')
+                                    Select::make('asset_type_id')
                                         ->label('Asset Type')
                                         ->relationship('assetType', 'name')
                                         ->required()
                                         ->searchable()
 //                                        ->preload()
-//                                            ->noOptionsMessage('')
-                                        ->noOptionsMessage(fn (): HtmlString => new HtmlString(
-                                            '<div class="flex items-center justify-center gap-2">'
-                                            . '<x-filament::icon icon="heroicon-o-magnifying-glass-minus" class="w-5 h-5 text-gray-400"/>'
-                                            . '<span class="text-gray-500 text-sm">No records found</span>'
-                                            . '</div>'
-                                        ))
-                                        ->noSearchResultsMessage(fn (): HtmlString => new HtmlString(
-                                            '<div class="flex items-center justify-center gap-2">'
-                                            . '<x-filament::icon icon="heroicon-o-magnifying-glass-minus" class="w-5 h-5 text-gray-400"/>'
-                                            . '<span class="text-gray-500 text-sm">No records found</span>'
-                                            . '</div>'
-                                        ))
                                         ->prefixIcon('heroicon-o-cube')
                                         ->live(onBlur: false)
                                         ->afterStateUpdated(function (Set $set) {
