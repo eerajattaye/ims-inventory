@@ -2,21 +2,21 @@
 
 namespace App\Filament\Resources\Core\AssetTransfers\Tables;
 
-use Filament\Tables\Table;
-use Filament\Actions\Action;
 use App\Enums\V1\TransferStatus;
-use Filament\Actions\ViewAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
+use App\Services\V1\AssetTransferService;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Textarea;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use App\Services\V1\AssetTransferService;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use ToneGabes\Filament\Icons\Enums\Phosphor;
 
 class AssetTransfersTable
@@ -42,9 +42,9 @@ class AssetTransfersTable
             ->recordActions([
 
                 ViewAction::make(),
-                EditAction::make()->visible(fn($record) => $record->isPending()),
+                EditAction::make()->visible(fn ($record) => $record->isPending()),
                 DeleteAction::make()
-                    ->visible(fn($record) => $record->isPending() || $record->status === TransferStatus::CANCELLED->value),
+                    ->visible(fn ($record) => $record->isPending() || $record->status === TransferStatus::CANCELLED->value),
                 Action::make('approve')
                     ->label('Approve')
                     ->icon('heroicon-o-check')
@@ -56,7 +56,7 @@ class AssetTransfersTable
                         AssetTransferService::approveTransfer($record, auth()->user(), $data['notes'] ?? null);
                         Notification::make()->success()->title('Transfer approved')->send();
                     })
-                    ->visible(fn($record) => $record->isPending()),
+                    ->visible(fn ($record) => $record->isPending()),
 
                 // Mark in transit (only for approved)
                 Action::make('mark_in_transit')
@@ -69,7 +69,7 @@ class AssetTransfersTable
                         AssetTransferService::markInTransit($record, auth()->user(), $data['tracking_number'] ?? null);
                         Notification::make()->success()->title('Transfer marked in transit')->send();
                     })
-                    ->visible(fn($record) => $record->isApproved()),
+                    ->visible(fn ($record) => $record->isApproved()),
 
                 // Complete transfer (only for in_transit)
                 Action::make('complete')
@@ -89,7 +89,7 @@ class AssetTransfersTable
                         );
                         Notification::make()->success()->title('Transfer completed')->send();
                     })
-                    ->visible(fn($record) => $record->isInTransit()),
+                    ->visible(fn ($record) => $record->isInTransit()),
 
                 // Cancel (only for pending/approved)
                 Action::make('cancel')
@@ -104,7 +104,7 @@ class AssetTransfersTable
                         AssetTransferService::cancelTransfer($record, auth()->user(), $data['reason']);
                         Notification::make()->warning()->title('Transfer cancelled')->send();
                     })
-                    ->visible(fn($record) => !$record->isCompleted() && !$record->isCancelled()),
+                    ->visible(fn ($record) => ! $record->isCompleted() && ! $record->isCancelled()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

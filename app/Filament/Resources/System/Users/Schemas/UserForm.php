@@ -6,6 +6,7 @@ use App\Enums\V1\UserType;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -70,6 +71,11 @@ class UserForm
                             ->prefixIcon('heroicon-o-tag')
                             ->placeholder('Select type...')
                             ->helperText('Determines available features and permissions.'),
+
+                        Toggle::make('is_active')
+                            ->label('Active Account')
+                            ->default(true)
+                            ->helperText('Inactive users cannot sign in to the administration panel.'),
 
                         // ── Default Location ──
                         Select::make('default_location_id')

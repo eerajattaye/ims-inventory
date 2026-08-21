@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Core\SoftwareLicenses\Pages;
 
+use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
-use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 
 class ViewSoftwareLicense extends ViewRecord
 {

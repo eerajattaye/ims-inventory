@@ -37,15 +37,12 @@ class WorkOrderForm
                             // ── Work Order Number ──
                             TextInput::make('work_order_number')
                                 ->label('Work Order Number')
-                                ->required()
-                                ->unique(ignoreRecord: true)
+                                ->disabled()
+                                ->dehydrated(false)
                                 ->maxLength(50)
                                 ->prefixIcon('heroicon-o-hashtag')
-                                ->placeholder('WO-2026-0001')
-                                ->autocomplete(false)
-                                ->readOnly()
-                                ->default(fn() => 'WO-' . now()->format('Y') . '-' . str_pad((int)\App\Models\V1\WorkOrder::max('id') + 1, 4, '0', STR_PAD_LEFT))
-                                ->helperText('Auto-generated format: WO-YYYY-XXXX. Must be unique.'),
+                                ->placeholder('Generated when saved')
+                                ->helperText('Generated atomically when the work order is created.'),
 
                             // ── Title ──
                             TextInput::make('title')
@@ -55,13 +52,6 @@ class WorkOrderForm
                                 ->prefixIcon('heroicon-o-pencil')
                                 ->placeholder('Replace faulty network switch in Building A')
                                 ->autocomplete(false)
-                                ->live(onBlur: true)
-                                ->afterStateUpdated(function (Set $set, Get $get, $state) {
-                                    if (blank($get('work_order_number')) && filled($state)) {
-                                        $slug = \Illuminate\Support\Str::slug($state, '-');
-                                        $set('work_order_number', 'WO-' . now()->format('Y') . '-' . strtoupper(substr($slug, 0, 4)));
-                                    }
-                                })
                                 ->helperText('Clear, descriptive title for quick identification.'),
 
                             // ── Work Order Type ──
@@ -69,7 +59,8 @@ class WorkOrderForm
                                 ->label('Work Order Type')
                                 ->options(WorkOrderType::class)
                                 ->enum(WorkOrderType::class)
-                                ->required()
+                                ->disabled()
+                                ->dehydrated(false)
                                 ->native(false)
                                 ->prefixIcon('heroicon-o-tag')
                                 ->placeholder('Select type...')
@@ -84,15 +75,7 @@ class WorkOrderForm
                                 ->required()
                                 ->native(false)
                                 ->prefixIcon('heroicon-o-signal')
-                                ->live()
-                                ->helperText('Current state of the work order.')
-                                ->afterStateUpdated(function (Set $set, $state) {
-                                    if ($state === WorkOrderStatus::IN_PROGRESS) {
-                                        $set('started_at', now());
-                                    } elseif ($state === WorkOrderStatus::COMPLETED) {
-                                        $set('completed_at', now());
-                                    }
-                                }),
+                                ->helperText('Use workflow actions to submit, approve, start, complete, close, or cancel work.'),
 
                             // ── Priority ──
                             Select::make('priority')
@@ -144,7 +127,7 @@ class WorkOrderForm
                         ->icon('heroicon-o-clipboard-document-check')
                         ->compact()
                         ->collapsible()
-                        ->collapsed(fn($operation) => $operation === 'edit' && $operation !== 'create')
+                        ->collapsed(fn ($operation) => $operation === 'edit' && $operation !== 'create')
                         ->schema([
                             Repeater::make('tasks')
                                 ->relationship('tasks')
@@ -154,7 +137,7 @@ class WorkOrderForm
                                 ->reorderable()
                                 ->reorderableWithButtons()
                                 ->itemLabel(
-                                    fn(array $state): ?string => $state['title'] ?? 'New Task'
+                                    fn (array $state): ?string => $state['title'] ?? 'New Task'
                                 )
                                 ->addActionLabel('Add Task')
                                 ->schema([
@@ -191,7 +174,7 @@ class WorkOrderForm
                                                 ->relationship(
                                                     name: 'assignedToUser',
                                                     titleAttribute: 'name',
-                                                    modifyQueryUsing: fn($query) => $query->orderBy('name')
+                                                    modifyQueryUsing: fn ($query) => $query->orderBy('name')
                                                 )
                                                 ->searchable()
                                                 ->preload()
@@ -215,7 +198,7 @@ class WorkOrderForm
                                                 ->label('Completed At')
                                                 ->native(false)
                                                 ->prefixIcon('heroicon-o-check-circle')
-                                                ->minDate(fn(Get $get) => $get('started_at'))
+                                                ->minDate(fn (Get $get) => $get('started_at'))
                                                 ->helperText('Must be after started at.'),
 
                                             // ── Estimated Time ──
@@ -252,7 +235,7 @@ class WorkOrderForm
                                 ->relationship(
                                     name: 'asset',
                                     titleAttribute: 'name',
-                                    modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                    modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                                 )
                                 ->searchable()
                                 ->preload()
@@ -267,7 +250,7 @@ class WorkOrderForm
                                 ->relationship(
                                     name: 'location',
                                     titleAttribute: 'name',
-                                    modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                    modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                                 )
                                 ->searchable()
                                 ->preload()
@@ -282,7 +265,7 @@ class WorkOrderForm
                                 ->relationship(
                                     name: 'assignedToUser',
                                     titleAttribute: 'name',
-                                    modifyQueryUsing: fn($query) => $query->orderBy('name')
+                                    modifyQueryUsing: fn ($query) => $query->orderBy('name')
                                 )
                                 ->searchable()
                                 ->preload()
@@ -297,14 +280,14 @@ class WorkOrderForm
                                 ->relationship(
                                     name: 'requestedByUser',
                                     titleAttribute: 'name',
-                                    modifyQueryUsing: fn($query) => $query->orderBy('name')
+                                    modifyQueryUsing: fn ($query) => $query->orderBy('name')
                                 )
                                 ->searchable()
                                 ->preload()
                                 ->native(false)
                                 ->prefixIcon('heroicon-o-user')
                                 ->placeholder('System generated...')
-                                ->default(fn() => Auth::id())
+                                ->default(fn () => Auth::id())
                                 ->helperText('Person who initiated this work order.'),
 
                             // ── Due Date ──
@@ -375,169 +358,169 @@ class WorkOrderForm
                                 ->helperText('Final cost after work completion.'),
                         ]),
                 ])->columnSpan(4),
-//                Group::make([
-//                    Section::make('Work Order Information')
-//                        ->description('Core work order details and operational classification.')
-//                        ->icon('heroicon-o-wrench-screwdriver')
-//                        ->schema([
-//                            TextInput::make('work_order_number')
-//                                ->label('Work Order Number')
-//                                ->required()
-//                                ->unique(ignoreRecord: true)
-//                                ->maxLength(50)
-//                                ->placeholder('WO-2026-0001'),
-//                            TextInput::make('title')
-//                                ->label('Title')
-//                                ->required()
-//                                ->maxLength(255)
-//                                ->placeholder('Replace faulty network switch'),
-//                            Select::make('type')
-//                                ->label('Work Order Type')
-//                                ->options(WorkOrderType::class)
-//                                ->required()
-//                                ->native(false)
-//                                ->searchable(),
-//                            Select::make('status')
-//                                ->label('Status')
-//                                ->options(WorkOrderStatus::class)
-//                                ->default(WorkOrderStatus::DRAFT)
-//                                ->required()
-//                                ->native(false),
-//                            Select::make('priority')
-//                                ->label('Priority')
-//                                ->options(WorkOrderPriority::class)
-//                                ->enum(WorkOrderPriority::class)
-//                                ->default(WorkOrderPriority::P3)
-//                                ->native(false)
-//                                ->helperText('Priority level for operational handling'),
-//                            RichEditor::make('description')
-//                                ->label('Work Description')
-//                                ->placeholder('Describe the issue, task scope, or operational requirement...')
-//                                ->toolbarButtons([
-//                                    'bold',
-//                                    'italic',
-//                                    'bulletList',
-//                                    'orderedList',
-//                                    'redo',
-//                                    'undo',
-//                                ])
-//                                ->columnSpanFull(),
-//                        ]),
-//
-//                    Section::make('Task Checklist')
-//                        ->description('Track work order execution tasks and assignments.')
-//                        ->icon('heroicon-o-clipboard-document-check')
-//                        ->schema([
-//                            Repeater::make('tasks')
-//                                ->relationship('tasks')
-//                                ->collapsible()
-//                                ->cloneable()
-//                                ->reorderable()
-//                                ->itemLabel(
-//                                    fn(array $state): ?string =>
-//                                    $state['title'] ?? 'Task Item'
-//                                )
-//                                ->schema([
-//                                    TextInput::make('title')
-//                                        ->label('Task Title')
-//                                        ->required()
-//                                        ->placeholder('Inspect power supply'),
-//                                    Grid::make(2)
-//                                        ->schema([
-//                                            Select::make('status')
-//                                                ->options(WorkOrderTaskStatus::class)
-//                                                ->label('Task Status')
-//                                                // ->options([
-//                                                //     'pending' => 'Pending',
-//                                                //     'in_progress' => 'In Progress',
-//                                                //     'completed' => 'Completed',
-//                                                //     'skipped' => 'Skipped',
-//                                                //     'failed' => 'Failed',
-//                                                // ])
-//                                                ->default('pending')
-//                                                ->native(false),
-//                                            Select::make('assigned_to')
-//                                                ->relationship('assignedToUser', 'name')
-//                                                ->label('Assigned Technician')
-//                                                ->searchable()
-//                                                ->preload()
-//                                                ->native(false),
-//                                        ]),
-//                                    Grid::make(3)->schema([
-//                                        DateTimePicker::make('started_at')
-//                                            ->label('Started At')
-//                                            ->native(false),
-//                                        DateTimePicker::make('completed_at')
-//                                            ->label('Completed At')
-//                                            ->native(false),
-//                                        TextInput::make('estimated_minutes')
-//                                            ->label('Estimated Time')
-//                                            ->numeric()
-//                                            ->suffix('Minutes'),
-//                                    ]),
-//                                ])
-//                                ->hiddenLabel()
-//                                ->columnSpanFull(),
-//                        ]),
-//                ])->columnSpan(8),
-//                Group::make([
-//                    Section::make('Assignment & Scheduling')
-//                        ->description('Assign work order ownership and operational schedule.')
-//                        ->icon('heroicon-o-user-group')
-//                        ->schema([
-//                            Select::make('asset_id')
-//                                ->relationship('asset', 'name')
-//                                ->label('Related Asset')
-//                                ->searchable(),
-//                            Select::make('location_id')
-//                                ->relationship('location', 'name')
-//                                ->label('Location')
-//                                ->searchable(),
-//                            Select::make('assigned_to')
-//                                ->relationship('assignedToUser', 'name')
-//                                ->label('Assigned Technician')
-//                                ->searchable(),
-//                            Select::make('requested_by')
-//                                ->relationship('requestedByUser', 'name')
-//                                ->label('Requested By')
-//                                ->searchable(),
-//                            DateTimePicker::make('due_at')
-//                                ->label('Due Date')
-//                                ->native(false),
-//                        ]),
-//
-//                    Section::make('SLA Targets')
-//                        ->description('Automatically calculated service-level deadlines.')
-//                        ->icon('heroicon-o-clock')
-//                        ->schema([
-//                            DateTimePicker::make('sla_response_by')
-//                                ->label('Respond By')
-//                                ->disabled()
-//                                ->dehydrated(false)
-//                                ->native(false),
-//                            DateTimePicker::make('sla_resolve_by')
-//                                ->label('Resolve By')
-//                                ->disabled()
-//                                ->dehydrated(false)
-//                                ->native(false),
-//                        ]),
-//
-//                    Section::make('Cost Tracking')
-//                        ->description('Estimated and actual operational costs.')
-//                        ->icon('heroicon-o-banknotes')
-//                        ->schema([
-//                            TextInput::make('estimated_cost')
-//                                ->label('Estimated Cost')
-//                                ->numeric()
-//                                ->prefix(config('ims.finance.currency'))
-//                                ->placeholder('0.00'),
-//                            TextInput::make('actual_cost')
-//                                ->label('Actual Cost')
-//                                ->numeric()
-//                                ->prefix(config('ims.finance.currency'))
-//                                ->placeholder('0.00'),
-//                        ]),
-//                ])->columnSpan(4),
+                //                Group::make([
+                //                    Section::make('Work Order Information')
+                //                        ->description('Core work order details and operational classification.')
+                //                        ->icon('heroicon-o-wrench-screwdriver')
+                //                        ->schema([
+                //                            TextInput::make('work_order_number')
+                //                                ->label('Work Order Number')
+                //                                ->required()
+                //                                ->unique(ignoreRecord: true)
+                //                                ->maxLength(50)
+                //                                ->placeholder('WO-2026-0001'),
+                //                            TextInput::make('title')
+                //                                ->label('Title')
+                //                                ->required()
+                //                                ->maxLength(255)
+                //                                ->placeholder('Replace faulty network switch'),
+                //                            Select::make('type')
+                //                                ->label('Work Order Type')
+                //                                ->options(WorkOrderType::class)
+                //                                ->required()
+                //                                ->native(false)
+                //                                ->searchable(),
+                //                            Select::make('status')
+                //                                ->label('Status')
+                //                                ->options(WorkOrderStatus::class)
+                //                                ->default(WorkOrderStatus::DRAFT)
+                //                                ->required()
+                //                                ->native(false),
+                //                            Select::make('priority')
+                //                                ->label('Priority')
+                //                                ->options(WorkOrderPriority::class)
+                //                                ->enum(WorkOrderPriority::class)
+                //                                ->default(WorkOrderPriority::P3)
+                //                                ->native(false)
+                //                                ->helperText('Priority level for operational handling'),
+                //                            RichEditor::make('description')
+                //                                ->label('Work Description')
+                //                                ->placeholder('Describe the issue, task scope, or operational requirement...')
+                //                                ->toolbarButtons([
+                //                                    'bold',
+                //                                    'italic',
+                //                                    'bulletList',
+                //                                    'orderedList',
+                //                                    'redo',
+                //                                    'undo',
+                //                                ])
+                //                                ->columnSpanFull(),
+                //                        ]),
+                //
+                //                    Section::make('Task Checklist')
+                //                        ->description('Track work order execution tasks and assignments.')
+                //                        ->icon('heroicon-o-clipboard-document-check')
+                //                        ->schema([
+                //                            Repeater::make('tasks')
+                //                                ->relationship('tasks')
+                //                                ->collapsible()
+                //                                ->cloneable()
+                //                                ->reorderable()
+                //                                ->itemLabel(
+                //                                    fn(array $state): ?string =>
+                //                                    $state['title'] ?? 'Task Item'
+                //                                )
+                //                                ->schema([
+                //                                    TextInput::make('title')
+                //                                        ->label('Task Title')
+                //                                        ->required()
+                //                                        ->placeholder('Inspect power supply'),
+                //                                    Grid::make(2)
+                //                                        ->schema([
+                //                                            Select::make('status')
+                //                                                ->options(WorkOrderTaskStatus::class)
+                //                                                ->label('Task Status')
+                //                                                // ->options([
+                //                                                //     'pending' => 'Pending',
+                //                                                //     'in_progress' => 'In Progress',
+                //                                                //     'completed' => 'Completed',
+                //                                                //     'skipped' => 'Skipped',
+                //                                                //     'failed' => 'Failed',
+                //                                                // ])
+                //                                                ->default('pending')
+                //                                                ->native(false),
+                //                                            Select::make('assigned_to')
+                //                                                ->relationship('assignedToUser', 'name')
+                //                                                ->label('Assigned Technician')
+                //                                                ->searchable()
+                //                                                ->preload()
+                //                                                ->native(false),
+                //                                        ]),
+                //                                    Grid::make(3)->schema([
+                //                                        DateTimePicker::make('started_at')
+                //                                            ->label('Started At')
+                //                                            ->native(false),
+                //                                        DateTimePicker::make('completed_at')
+                //                                            ->label('Completed At')
+                //                                            ->native(false),
+                //                                        TextInput::make('estimated_minutes')
+                //                                            ->label('Estimated Time')
+                //                                            ->numeric()
+                //                                            ->suffix('Minutes'),
+                //                                    ]),
+                //                                ])
+                //                                ->hiddenLabel()
+                //                                ->columnSpanFull(),
+                //                        ]),
+                //                ])->columnSpan(8),
+                //                Group::make([
+                //                    Section::make('Assignment & Scheduling')
+                //                        ->description('Assign work order ownership and operational schedule.')
+                //                        ->icon('heroicon-o-user-group')
+                //                        ->schema([
+                //                            Select::make('asset_id')
+                //                                ->relationship('asset', 'name')
+                //                                ->label('Related Asset')
+                //                                ->searchable(),
+                //                            Select::make('location_id')
+                //                                ->relationship('location', 'name')
+                //                                ->label('Location')
+                //                                ->searchable(),
+                //                            Select::make('assigned_to')
+                //                                ->relationship('assignedToUser', 'name')
+                //                                ->label('Assigned Technician')
+                //                                ->searchable(),
+                //                            Select::make('requested_by')
+                //                                ->relationship('requestedByUser', 'name')
+                //                                ->label('Requested By')
+                //                                ->searchable(),
+                //                            DateTimePicker::make('due_at')
+                //                                ->label('Due Date')
+                //                                ->native(false),
+                //                        ]),
+                //
+                //                    Section::make('SLA Targets')
+                //                        ->description('Automatically calculated service-level deadlines.')
+                //                        ->icon('heroicon-o-clock')
+                //                        ->schema([
+                //                            DateTimePicker::make('sla_response_by')
+                //                                ->label('Respond By')
+                //                                ->disabled()
+                //                                ->dehydrated(false)
+                //                                ->native(false),
+                //                            DateTimePicker::make('sla_resolve_by')
+                //                                ->label('Resolve By')
+                //                                ->disabled()
+                //                                ->dehydrated(false)
+                //                                ->native(false),
+                //                        ]),
+                //
+                //                    Section::make('Cost Tracking')
+                //                        ->description('Estimated and actual operational costs.')
+                //                        ->icon('heroicon-o-banknotes')
+                //                        ->schema([
+                //                            TextInput::make('estimated_cost')
+                //                                ->label('Estimated Cost')
+                //                                ->numeric()
+                //                                ->prefix(config('ims.finance.currency'))
+                //                                ->placeholder('0.00'),
+                //                            TextInput::make('actual_cost')
+                //                                ->label('Actual Cost')
+                //                                ->numeric()
+                //                                ->prefix(config('ims.finance.currency'))
+                //                                ->placeholder('0.00'),
+                //                        ]),
+                //                ])->columnSpan(4),
             ])->columns(12);
     }
 }

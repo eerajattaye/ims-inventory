@@ -2,16 +2,17 @@
 
 namespace App\Filament\Resources\Core\AssetComponents\Schemas;
 
+use App\Enums\V1\AssetComponentStatus;
+use Carbon\Carbon;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Forms\Components\Select;
-use App\Enums\V1\AssetComponentStatus;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\DatePicker;
 
 class AssetComponentForm
 {
@@ -35,7 +36,7 @@ class AssetComponentForm
                                     ->relationship(
                                         name: 'asset',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query) => $query
+                                        modifyQueryUsing: fn ($query) => $query
                                             ->where('is_active', true)
                                             ->orderBy('name')
                                     )
@@ -52,7 +53,7 @@ class AssetComponentForm
                                     ->relationship(
                                         name: 'componentType',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query) => $query
+                                        modifyQueryUsing: fn ($query) => $query
                                             ->where('is_active', true)
                                             ->orderBy('name')
                                     )
@@ -192,7 +193,7 @@ class AssetComponentForm
                                     ->afterStateUpdated(function (Set $set, Get $get, $state) {
                                         if (filled($state) && blank($get('warranty_end_date'))) {
                                             // Default warranty to 3 years from install if not set
-                                            $set('warranty_end_date', \Carbon\Carbon::parse($state)->addYears(3));
+                                            $set('warranty_end_date', Carbon::parse($state)->addYears(3));
                                         }
                                     }),
 
@@ -201,7 +202,7 @@ class AssetComponentForm
                                     ->label('Warranty Expiry Date')
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-shield-check')
-                                    ->minDate(fn(Get $get) => $get('install_date'))
+                                    ->minDate(fn (Get $get) => $get('install_date'))
                                     ->closeOnDateSelection()
                                     ->helperText('Must be equal to or after the installation date.'),
                             ])
@@ -281,7 +282,7 @@ class AssetComponentForm
                             ->icon('heroicon-o-adjustments-vertical')
                             ->compact()
                             ->collapsible()
-                            ->collapsed(fn($operation) => $operation === 'edit')
+                            ->collapsed(fn ($operation) => $operation === 'edit')
                             ->schema([
                                 KeyValue::make('metadata')
                                     ->label('Custom Metadata')
@@ -295,102 +296,102 @@ class AssetComponentForm
                             ]),
                     ])
                     ->columnSpan(4),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Component Overview')
-//                            ->description('Core component information and operational status.')
-//                            ->icon('heroicon-o-cpu-chip')
-//                            ->schema([
-//                                Select::make('asset_id')
-//                                    ->label('Parent Asset')
-//                                    ->relationship(
-//                                        name: 'asset',
-//                                        titleAttribute: 'name',
-//                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
-//                                    )
-//                                    ->required()
-//                                    ->searchable(),
-//                                Select::make('component_type_id')
-//                                    ->label('Component Type')
-//                                    ->relationship(
-//                                        name: 'componentType',
-//                                        titleAttribute: 'name',
-//                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
-//                                    )
-//                                    ->searchable(),
-//                                TextInput::make('name')
-//                                    ->label('Component Name')
-//                                    ->required()
-//                                    ->maxLength(255)
-//                                    ->placeholder('Samsung SSD 990 Pro'),
-//                                Select::make('status')
-//                                    ->label('Operational Status')
-//                                    ->options(AssetComponentStatus::class)
-//                                    ->default(AssetComponentStatus::OPERATIONAL)
-//                                    ->required()
-//                                    ->native(false),
-//                            ])->columns(2),
-//
-//                        Section::make('Capacity & Technical Specifications')
-//                            ->description('Performance, storage, power, or hardware specifications.')
-//                            ->icon('heroicon-o-circle-stack')
-//                            ->schema([
-//                                TextInput::make('capacity')
-//                                    ->numeric()
-//                                    ->label('Capacity')
-//                                    ->placeholder('1024'),
-//                                TextInput::make('capacity_unit')
-//                                    ->label('Capacity Unit')
-//                                    ->maxLength(20)
-//                                    ->placeholder('GB, TB, Watts, RPM'),
-//                                KeyValue::make('specifications')
-//                                    ->label('Technical Specifications')
-//                                    ->keyLabel('Specification')
-//                                    ->valueLabel('Value')
-//                                    ->addActionLabel('Add Specification')
-//                                    ->columnSpanFull(),
-//                            ])->columns(2),
-//
-//                        Section::make('Installation & Warranty')
-//                            ->description('Lifecycle and warranty tracking information.')
-//                            ->icon('heroicon-o-calendar-days')
-//                            ->schema([
-//                                DatePicker::make('install_date')
-//                                    ->label('Installation Date')
-//                                    ->native(false),
-//                                DatePicker::make('warranty_end_date')
-//                                    ->label('Warranty Expiry')
-//                                    ->native(false),
-//                            ])->columns(2),
-//                    ])
-//                    ->columnSpan(8),
-//
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Manufacturer & Identification')
-//                            ->description('Hardware vendor and identification details.')
-//                            ->icon('heroicon-o-building-office-2')
-//                            ->schema([
-//                                TextInput::make('manufacturer')
-//                                    ->placeholder('Samsung'),
-//                                TextInput::make('model')
-//                                    ->placeholder('990 PRO'),
-//                                TextInput::make('serial_number')
-//                                    ->placeholder('SN-XXXX-XXXX'),
-//                                TextInput::make('part_number')
-//                                    ->placeholder('PN-XXXX'),
-//                            ])->inlineLabel(),
-//
-//                        Section::make('Metadata')
-//                            ->description('Additional component metadata and custom information.')
-//                            ->icon('heroicon-o-circle-stack')
-//                            ->collapsible()
-//                            ->schema([
-//                                KeyValue::make('metadata')
-//                                    ->label('Metadata'),
-//                            ]),
-//                    ])
-//                    ->columnSpan(4),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Component Overview')
+                //                            ->description('Core component information and operational status.')
+                //                            ->icon('heroicon-o-cpu-chip')
+                //                            ->schema([
+                //                                Select::make('asset_id')
+                //                                    ->label('Parent Asset')
+                //                                    ->relationship(
+                //                                        name: 'asset',
+                //                                        titleAttribute: 'name',
+                //                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
+                //                                    )
+                //                                    ->required()
+                //                                    ->searchable(),
+                //                                Select::make('component_type_id')
+                //                                    ->label('Component Type')
+                //                                    ->relationship(
+                //                                        name: 'componentType',
+                //                                        titleAttribute: 'name',
+                //                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
+                //                                    )
+                //                                    ->searchable(),
+                //                                TextInput::make('name')
+                //                                    ->label('Component Name')
+                //                                    ->required()
+                //                                    ->maxLength(255)
+                //                                    ->placeholder('Samsung SSD 990 Pro'),
+                //                                Select::make('status')
+                //                                    ->label('Operational Status')
+                //                                    ->options(AssetComponentStatus::class)
+                //                                    ->default(AssetComponentStatus::OPERATIONAL)
+                //                                    ->required()
+                //                                    ->native(false),
+                //                            ])->columns(2),
+                //
+                //                        Section::make('Capacity & Technical Specifications')
+                //                            ->description('Performance, storage, power, or hardware specifications.')
+                //                            ->icon('heroicon-o-circle-stack')
+                //                            ->schema([
+                //                                TextInput::make('capacity')
+                //                                    ->numeric()
+                //                                    ->label('Capacity')
+                //                                    ->placeholder('1024'),
+                //                                TextInput::make('capacity_unit')
+                //                                    ->label('Capacity Unit')
+                //                                    ->maxLength(20)
+                //                                    ->placeholder('GB, TB, Watts, RPM'),
+                //                                KeyValue::make('specifications')
+                //                                    ->label('Technical Specifications')
+                //                                    ->keyLabel('Specification')
+                //                                    ->valueLabel('Value')
+                //                                    ->addActionLabel('Add Specification')
+                //                                    ->columnSpanFull(),
+                //                            ])->columns(2),
+                //
+                //                        Section::make('Installation & Warranty')
+                //                            ->description('Lifecycle and warranty tracking information.')
+                //                            ->icon('heroicon-o-calendar-days')
+                //                            ->schema([
+                //                                DatePicker::make('install_date')
+                //                                    ->label('Installation Date')
+                //                                    ->native(false),
+                //                                DatePicker::make('warranty_end_date')
+                //                                    ->label('Warranty Expiry')
+                //                                    ->native(false),
+                //                            ])->columns(2),
+                //                    ])
+                //                    ->columnSpan(8),
+                //
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Manufacturer & Identification')
+                //                            ->description('Hardware vendor and identification details.')
+                //                            ->icon('heroicon-o-building-office-2')
+                //                            ->schema([
+                //                                TextInput::make('manufacturer')
+                //                                    ->placeholder('Samsung'),
+                //                                TextInput::make('model')
+                //                                    ->placeholder('990 PRO'),
+                //                                TextInput::make('serial_number')
+                //                                    ->placeholder('SN-XXXX-XXXX'),
+                //                                TextInput::make('part_number')
+                //                                    ->placeholder('PN-XXXX'),
+                //                            ])->inlineLabel(),
+                //
+                //                        Section::make('Metadata')
+                //                            ->description('Additional component metadata and custom information.')
+                //                            ->icon('heroicon-o-circle-stack')
+                //                            ->collapsible()
+                //                            ->schema([
+                //                                KeyValue::make('metadata')
+                //                                    ->label('Metadata'),
+                //                            ]),
+                //                    ])
+                //                    ->columnSpan(4),
             ])->columns(12);
     }
 }

@@ -96,6 +96,7 @@ class InventoryTransfersTable
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
+                    ->authorize(fn(): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
                     ->action(function (InventoryTransfer $record) {
                         InventoryTransferService::approveTransfer($record, auth()->user());
                         Notification::make()->success()->title('Transfer Approved')->send();
@@ -107,12 +108,12 @@ class InventoryTransfersTable
                     ->icon(Icons::PROHIBIT)
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->authorize(fn(): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
                     ->schema([
                         Textarea::make('reason')->required(),
                     ])
                     ->action(function (InventoryTransfer $record, array $data) {
-                        //TODO::Need to create Reject Transfer method.
-//                        InventoryTransferService::rejectTransfer($record, auth()->user(), $data['reason']);
+                        InventoryTransferService::rejectTransfer($record, auth()->user(), $data['reason']);
                         Notification::make()
                             ->danger()
                             ->title('Transfer Rejected')
@@ -171,6 +172,7 @@ class InventoryTransfersTable
                     ->label('Reconcile')
                     ->icon('heroicon-o-check-badge')
                     ->color('success')
+                    ->authorize(fn(): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
                     ->schema([
                        TextInput::make('received_quantity')
                             ->label('Received Quantity')
@@ -209,6 +211,7 @@ class InventoryTransfersTable
 
                 BulkAction::make('bulk_approve')
                     ->label('Approve Selected')
+                    ->authorize(fn(): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
                     ->action(function ($records) {
                         try {
                             $records->each(fn($record) => InventoryTransferService::approveTransfer($record, auth()->user()));

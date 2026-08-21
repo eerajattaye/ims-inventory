@@ -21,8 +21,11 @@ use UnitEnum;
 class InventoryStockResource extends Resource
 {
     protected static ?string $model = InventoryStock::class;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
     protected static string|UnitEnum|null $navigationGroup = 'Inventory Management';
+
     protected static ?int $navigationSort = 1;
     // protected static ?string $recordTitleAttribute = 'name';
 

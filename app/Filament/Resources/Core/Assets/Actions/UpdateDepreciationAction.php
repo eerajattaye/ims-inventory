@@ -11,23 +11,26 @@ use Override;
 
 class UpdateDepreciationAction extends Action
 {
-
     #[Override]
     public static function make(?string $name = null): static
     {
         return parent::make($name)
-            ->label('Update Depreciation')
+            ->label('Rebuild Depreciation Schedule')
             ->icon(Icons::CALCULATOR)
             ->requiresConfirmation()
+            ->modalHeading('Rebuild depreciation schedule?')
+            ->modalDescription('Use this only after correcting the asset financial details. The current book value will be recalculated as of today; it will not post an extra monthly charge.')
             ->color('gray')
+            ->authorize(fn (): bool => auth()->user()?->isAdmin() || auth()->user()?->isManager())
+            ->visible(fn (Asset $record): bool => filled($record->depreciation_method) && $record->purchase_cost !== null)
             ->action(function (Asset $record): void {
                 $recipient = auth()->user();
                 try {
-                    DepreciationService::generate($record);
+                    $schedule = DepreciationService::generate($record);
                     Notification::make()
                         ->success()
-                        ->title('Depreciation updated')
-                        ->body("{$record->name} - Current value: {$record->current_value}")
+                        ->title('Depreciation schedule rebuilt')
+                        ->body("{$record->name} — Current book value: {$schedule->current_book_value}")
                         ->sendToDatabase($recipient, isEventDispatched: true);
                 } catch (\Exception $e) {
                     Notification::make()

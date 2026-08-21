@@ -3,18 +3,19 @@
 namespace App\Filament\Resources\Core\AssetCategories\Schemas;
 
 use App\Enums\Icons;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Section;
+use Illuminate\Support\Str;
 
 class AssetCategoryForm
 {
@@ -38,9 +39,9 @@ class AssetCategoryForm
                                     ->relationship(
                                         name: 'parentCategory',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query, Get $get) => $query
+                                        modifyQueryUsing: fn ($query, Get $get) => $query
                                             ->where('is_active', true)
-                                            ->when($get('id'), fn($q, $id) => $q->where('id', '!=', $id)) // Prevent self-parenting
+                                            ->when($get('id'), fn ($q, $id) => $q->where('id', '!=', $id)) // Prevent self-parenting
                                             ->orderBy('name')
                                     )
                                     ->searchable()
@@ -62,11 +63,11 @@ class AssetCategoryForm
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(function (Set $set, Get $get, $state) {
                                         if (blank($get('name')) && filled($state)) {
-                                            $set('name', \Illuminate\Support\Str::headline($state));
+                                            $set('name', Str::headline($state));
                                         }
                                     })
                                     ->helperText('Unique short code. Auto-generates name if left empty first.')
-                                    ->hint(fn($state): string => is_string($state) ? strlen($state) . '/50' : '0/50'),
+                                    ->hint(fn ($state): string => is_string($state) ? strlen($state).'/50' : '0/50'),
 
                                 // ── Category Name ──
                                 TextInput::make('name')
@@ -80,7 +81,7 @@ class AssetCategoryForm
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(function (Set $set, Get $get, $state) {
                                         if (blank($get('code')) && filled($state)) {
-                                            $set('code', \Illuminate\Support\Str::upper(\Illuminate\Support\Str::slug($state, '_')));
+                                            $set('code', Str::upper(Str::slug($state, '_')));
                                         }
                                     })
                                     ->helperText('Display name for this category.'),
@@ -114,7 +115,7 @@ class AssetCategoryForm
                                     ->maxLength(1000)
                                     ->columnSpanFull()
                                     ->placeholder('Describe the purpose and scope of this category...')
-                                    ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/1000')
+                                    ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/1000')
                                     ->helperText('Helps users understand what assets belong in this category.'),
                             ]),
                     ]),
@@ -209,85 +210,85 @@ class AssetCategoryForm
                             ])
                             ->inlineLabel(),
                     ]),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Category Information')
-//                            ->description('Basic information about the asset category.')
-//                            ->icon(Icons::TAG)
-//                            ->schema([
-//                                Select::make('parent_category_id')
-//                                    ->label('Parent Category')
-//                                    ->relationship('parentCategory', 'name')
-//                                    ->searchable()
-//                                    ->preload()
-//                                    ->nullable(),
-//                                TextInput::make('code')
-//                                    ->label('Category Code')
-//                                    ->required()
-//                                    ->maxLength(50)
-//                                    ->unique(ignoreRecord: true),
-//                                TextInput::make('name')
-//                                    ->label('Category Name')
-//                                    ->required()
-//                                    ->maxLength(255)
-//                                    ->columnSpanFull(),
-//                                TextInput::make('icon')
-//                                    ->label('Icon')
-//                                    ->maxLength(50)
-//                                    ->placeholder('heroicon-o-computer-desktop'),
-//                                Textarea::make('description')
-//                                    ->label('Description')
-//                                    ->rows(4)
-//                                    ->columnSpanFull(),
-//                            ]),
-//                    ]),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Depreciation Settings')
-//                            ->description('Financial depreciation configuration.')
-//                            ->icon(Icons::CALCULATOR)
-//                            ->schema([
-//                                TextInput::make('depreciation_life_years')
-//                                    ->label('Depreciation Life (Years)')
-//                                    ->numeric()
-//                                    ->default(5)
-//                                    ->minValue(1)
-//                                    ->suffix('Years'),
-//
-//                                Select::make('depreciation_method')
-//                                    ->label('Depreciation Method')
-//                                    ->options([
-//                                        'straight_line' => 'Straight Line',
-//                                        'declining_balance' => 'Declining Balance',
-//                                        'sum_of_years_digits' => 'Sum of Years Digits',
-//                                    ])
-//                                    ->default('straight_line')
-//                                    ->native(false),
-//                            ])->columns(2),
-//
-//                        Section::make('Behavior & Status')
-//                            ->description('Control how this category behaves in the system.')
-//                            ->icon(Icons::SLIDER_HORIZONTAL)
-//                            ->schema([
-//                                ToggleButtons::make('tracking_type')
-//                                    ->label('Type')
-//                                    ->options([
-//                                        'serialized' => 'Serialized',
-//                                        'consumable' => 'Consumable',
-//                                    ])
-//                                    ->default('serialized')
-//                                    ->grouped(),
-//                                Toggle::make('is_active')
-//                                    ->label('Active')
-//                                    ->helperText('Inactive categories will be hidden.')
-//                                    ->default(true),
-//                                TextInput::make('sort_order')
-//                                    ->label('Sort Order')
-//                                    ->numeric()
-//                                    ->default(0)
-//                                    ->minValue(0),
-//                            ])->inlineLabel(),
-//                    ])
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Category Information')
+                //                            ->description('Basic information about the asset category.')
+                //                            ->icon(Icons::TAG)
+                //                            ->schema([
+                //                                Select::make('parent_category_id')
+                //                                    ->label('Parent Category')
+                //                                    ->relationship('parentCategory', 'name')
+                //                                    ->searchable()
+                //                                    ->preload()
+                //                                    ->nullable(),
+                //                                TextInput::make('code')
+                //                                    ->label('Category Code')
+                //                                    ->required()
+                //                                    ->maxLength(50)
+                //                                    ->unique(ignoreRecord: true),
+                //                                TextInput::make('name')
+                //                                    ->label('Category Name')
+                //                                    ->required()
+                //                                    ->maxLength(255)
+                //                                    ->columnSpanFull(),
+                //                                TextInput::make('icon')
+                //                                    ->label('Icon')
+                //                                    ->maxLength(50)
+                //                                    ->placeholder('heroicon-o-computer-desktop'),
+                //                                Textarea::make('description')
+                //                                    ->label('Description')
+                //                                    ->rows(4)
+                //                                    ->columnSpanFull(),
+                //                            ]),
+                //                    ]),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Depreciation Settings')
+                //                            ->description('Financial depreciation configuration.')
+                //                            ->icon(Icons::CALCULATOR)
+                //                            ->schema([
+                //                                TextInput::make('depreciation_life_years')
+                //                                    ->label('Depreciation Life (Years)')
+                //                                    ->numeric()
+                //                                    ->default(5)
+                //                                    ->minValue(1)
+                //                                    ->suffix('Years'),
+                //
+                //                                Select::make('depreciation_method')
+                //                                    ->label('Depreciation Method')
+                //                                    ->options([
+                //                                        'straight_line' => 'Straight Line',
+                //                                        'declining_balance' => 'Declining Balance',
+                //                                        'sum_of_years_digits' => 'Sum of Years Digits',
+                //                                    ])
+                //                                    ->default('straight_line')
+                //                                    ->native(false),
+                //                            ])->columns(2),
+                //
+                //                        Section::make('Behavior & Status')
+                //                            ->description('Control how this category behaves in the system.')
+                //                            ->icon(Icons::SLIDER_HORIZONTAL)
+                //                            ->schema([
+                //                                ToggleButtons::make('tracking_type')
+                //                                    ->label('Type')
+                //                                    ->options([
+                //                                        'serialized' => 'Serialized',
+                //                                        'consumable' => 'Consumable',
+                //                                    ])
+                //                                    ->default('serialized')
+                //                                    ->grouped(),
+                //                                Toggle::make('is_active')
+                //                                    ->label('Active')
+                //                                    ->helperText('Inactive categories will be hidden.')
+                //                                    ->default(true),
+                //                                TextInput::make('sort_order')
+                //                                    ->label('Sort Order')
+                //                                    ->numeric()
+                //                                    ->default(0)
+                //                                    ->minValue(0),
+                //                            ])->inlineLabel(),
+                //                    ])
             ]);
     }
 

@@ -8,6 +8,7 @@ use App\Enums\V1\WorkOrderType;
 use App\Events\V1\WorkOrderCompleted;
 use App\Models\BaseModel;
 use App\Models\User;
+use App\Services\SLAMonitorService;
 use App\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,7 +48,7 @@ class WorkOrder extends BaseModel
     protected static function booted(): void
     {
         static::updated(static function (self $workOrder): void {
-            if (!$workOrder->isDirty('status') || $workOrder->status !== WorkOrderStatus::COMPLETED) {
+            if (! $workOrder->isDirty('status') || $workOrder->status !== WorkOrderStatus::COMPLETED) {
                 return;
             }
 
@@ -62,9 +63,10 @@ class WorkOrder extends BaseModel
                 $workOrder->asset_id
             ) {
                 DB::transaction(static function () use ($workOrder): void {
-                    MaintenanceRecord::create([
-                        'asset_id' => $workOrder->asset_id,
+                    MaintenanceRecord::firstOrCreate([
                         'work_order_id' => $workOrder->id,
+                    ], [
+                        'asset_id' => $workOrder->asset_id,
                         'type' => 'preventive',
                         'status' => 'completed',
                         'description' => $workOrder->description ?? 'Auto-created from work order',
@@ -108,6 +110,33 @@ class WorkOrder extends BaseModel
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    public function submit(): void
+    {
+        if ($this->status !== WorkOrderStatus::DRAFT) {
+            throw new \LogicException('Only draft work orders can be submitted.');
+        }
+
+        $this->update([
+            'status' => WorkOrderStatus::SUBMITTED,
+            'submitted_at' => now(),
+        ]);
+    }
+
+    public function approve(User $approver): void
+    {
+        if ($this->status !== WorkOrderStatus::SUBMITTED) {
+            throw new \LogicException('Only submitted work orders can be approved.');
+        }
+
+        $this->update([
+            'status' => WorkOrderStatus::APPROVED,
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+        ]);
+
+        SLAMonitorService::applySlaToWorkOrder($this);
+    }
+
     public function parentWorkOrder(): BelongsTo
     {
         return $this->belongsTo(__CLASS__, 'parent_work_order_id');
@@ -128,13 +157,13 @@ class WorkOrder extends BaseModel
         return $this->hasMany(MaintenanceRecord::class, 'work_order_id');
     }
 
-
     // Business Logic.
     public function isSlaMet(): bool
     {
         if ($this->sla_resolve_by && $this->completed_at) {
             return $this->completed_at <= $this->sla_resolve_by;
         }
+
         return true;
     }
 
@@ -159,9 +188,21 @@ class WorkOrder extends BaseModel
         ], true);
     }
 
+    public function start(): void
+    {
+        if (! $this->canStart()) {
+            throw new \LogicException('Only approved work orders can be started.');
+        }
+
+        $this->update([
+            'status' => WorkOrderStatus::IN_PROGRESS,
+            'started_at' => now(),
+        ]);
+    }
+
     public function complete(?User $completedBy = null, ?string $notes = null): void
     {
-        if (!$this->canComplete()) {
+        if (! $this->canComplete()) {
             throw new \LogicException('Work order cannot be completed in its current status.');
         }
 
@@ -220,20 +261,30 @@ class WorkOrder extends BaseModel
 
     public function getIsOverdueAttribute(): bool
     {
-        return $this->expected_delivery_date &&
-            $this->expected_delivery_date->isPast() &&
-            !in_array($this->status, ['completed', 'cancelled']);
+        return $this->due_at
+            && $this->due_at->isPast()
+            && ! in_array($this->status, [
+                WorkOrderStatus::COMPLETED,
+                WorkOrderStatus::CLOSED,
+                WorkOrderStatus::CANCELLED,
+            ], true);
     }
 
     public function getDaysSinceApprovalAttribute(): ?int
     {
-        if (!$this->approved_at) return null;
+        if (! $this->approved_at) {
+            return null;
+        }
+
         return now()->diffInDays($this->approved_at, false);
     }
 
     public function getDaysInTransitAttribute(): ?int
     {
-        if ($this->status !== 'in_transit' || !$this->approved_at) return null;
+        if ($this->status !== 'in_transit' || ! $this->approved_at) {
+            return null;
+        }
+
         return now()->diffInDays($this->approved_at, false);
     }
 }

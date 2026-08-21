@@ -16,10 +16,10 @@ class ViewInventoryTransfer extends ViewRecord
     {
         return [
             EditAction::make()
-                ->visible(fn($record): bool => $record->isPending()),
+                ->visible(fn ($record): bool => $record->isPending()),
             Action::make('back')
-            ->url(fn() => InventoryTransferResource::getUrl('index'))
-            ->icon(Icons::BACK)
+                ->url(fn () => InventoryTransferResource::getUrl('index'))
+                ->icon(Icons::BACK),
         ];
     }
 }

@@ -50,16 +50,16 @@ class DisposalRequest extends Model
     // Helper methods
     public function isPending(): bool
     {
-        return $this->status === 'pending';
+        return $this->status === DisposalStatus::PENDING;
     }
 
     public function isApproved(): bool
     {
-        return $this->status === 'approved';
+        return $this->status === DisposalStatus::APPROVED;
     }
 
     public function isCompleted(): bool
     {
-        return $this->status === 'completed';
+        return $this->status === DisposalStatus::COMPLETED;
     }
 }

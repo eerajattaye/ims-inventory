@@ -4,9 +4,10 @@ namespace App\Notifications;
 
 use App\Models\V1\WorkOrder;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class SlaBreachNotification extends Notification
+class SlaBreachNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -35,11 +36,10 @@ class SlaBreachNotification extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
-        $user = auth()->user();
-       return \Filament\Notifications\Notification::make()
-            ->title('Sla Breached')
+        return \Filament\Notifications\Notification::make()
+            ->title('SLA Breached')
             ->body("SLA {$this->type} breached for WO {$this->workOrder->work_order_number}")
             ->warning()
-            ->sendToDatabase($user);
+            ->getDatabaseMessage();
     }
 }

@@ -1,36 +1,22 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Jobs\ApplyMonthlyDepreciation;
+use App\Jobs\CheckDelayedTransfers;
+use App\Jobs\CheckReorderPoints;
+use App\Jobs\CheckWarranties;
+use App\Jobs\MonitorSlaBreaches;
+use App\Services\V1\InventoryTransferScheduledReminderService;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::job(new \App\Jobs\ApplyMonthlyDepreciation)->monthlyOn(1, '00:00');
-Schedule::job(new \App\Jobs\CheckWarranties)->daily();
-Schedule::job(new \App\Jobs\MonitorSlaBreaches)->everyFifteenMinutes();
-Schedule::job(new \App\Jobs\CheckReorderPoints)->daily();
-Schedule::command('assets:check-maintenance')->daily();
-Schedule::command('app:clear-expired-reservations')->hourly();
+Schedule::job(new ApplyMonthlyDepreciation)->monthlyOn(1, '00:00')->withoutOverlapping();
+Schedule::job(new CheckWarranties)->daily()->withoutOverlapping();
+Schedule::job(new MonitorSlaBreaches)->everyFifteenMinutes()->withoutOverlapping();
+Schedule::job(new CheckReorderPoints)->daily()->withoutOverlapping();
+Schedule::command('assets:check-maintenance')->daily()->withoutOverlapping();
+Schedule::command('app:clear-expired-reservations')->hourly()->withoutOverlapping();
 
 Schedule::call(function () {
-    \Log::info('Scheduler is running at ' . now());
-})->everyMinute();
+    InventoryTransferScheduledReminderService::sendScheduledReminders();
+})->name('inventory-transfer-reminders')->dailyAt('08:00')->withoutOverlapping();
 
-Schedule::call(function () {
-    \App\Services\V1\InventoryTransferScheduledReminderService::sendScheduledReminders();
-})->dailyAt('08:00');
-
-Schedule::job(new \App\Jobs\CheckDelayedTransfers)->daily();
-// Check and generate due maintenance work orders daily
-Schedule::call(function () {
-    \App\Services\V1\MaintenanceSchedulerService::generateDueWorkOrders();
-})->dailyAt('06:00');
-
-// Check failed backups daily
-Schedule::call(function () {
-    \App\Services\V1\BackupRecoveryService::checkFailedBackups();
-})->dailyAt('08:00');
-
-// Check scheduled recovery tests
-Schedule::call(function () {
-    \App\Services\V1\BackupRecoveryService::checkScheduledRecoveryTests();
-})->dailyAt('07:00');
+Schedule::job(new CheckDelayedTransfers)->daily()->withoutOverlapping();

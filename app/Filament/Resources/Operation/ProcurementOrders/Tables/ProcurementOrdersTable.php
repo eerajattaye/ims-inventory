@@ -48,7 +48,7 @@ class ProcurementOrdersTable
                 IconColumn::make('is_fully_received')
                     ->label('Fully Received')
                     ->boolean()
-                    ->getStateUsing(fn(ProcurementOrder $record): bool => $record->items()->where('status', '!=', 'received')->doesntExist()),
+                    ->getStateUsing(fn (ProcurementOrder $record): bool => $record->items()->where('status', '!=', 'received')->doesntExist()),
             ])
             ->filters([
                 SelectFilter::make('type')->options(ProcurementOrderType::class),
@@ -60,18 +60,32 @@ class ProcurementOrdersTable
                         DatePicker::make('to'),
                     ])->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('order_date', '>=', $date))
-                            ->when($data['to'], fn($q, $date) => $q->whereDate('order_date', '<=', $date));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('order_date', '>=', $date))
+                            ->when($data['to'], fn ($q, $date) => $q->whereDate('order_date', '<=', $date));
                     }),
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                Action::make('submit')
+                    ->label('Submit')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->requiresConfirmation()
+                    ->action(fn (ProcurementOrder $record) => $record->submit())
+                    ->visible(fn (ProcurementOrder $record): bool => $record->status === ProcurementOrderStatus::DRAFT),
+                Action::make('approve')
+                    ->label('Approve')
+                    ->icon('heroicon-o-check-badge')
+                    ->requiresConfirmation()
+                    ->authorize(fn (): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
+                    ->action(fn (ProcurementOrder $record) => $record->approve(auth()->user()))
+                    ->visible(fn (ProcurementOrder $record): bool => $record->status === ProcurementOrderStatus::SUBMITTED),
                 Action::make('mark_as_ordered')
                     ->label('Mark Ordered')
                     ->icon('heroicon-o-truck')
                     ->requiresConfirmation()
-                    ->action(fn(ProcurementOrder $record) => $record->update(['status' => ProcurementOrderStatus::ORDERED->value]))
-                    ->visible(fn(ProcurementOrder $record) => $record->status === ProcurementOrderStatus::APPROVED->value),
+                    ->authorize(fn (): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
+                    ->action(fn (ProcurementOrder $record) => $record->markAsOrdered())
+                    ->visible(fn (ProcurementOrder $record): bool => $record->status === ProcurementOrderStatus::APPROVED),
                 Action::make('receive_items')
                     ->label('Receive')
                     ->icon('heroicon-o-arrow-down-tray')
@@ -89,6 +103,7 @@ class ProcurementOrdersTable
                                     ->required();
                             }
                         }
+
                         return $items;
                     })
                     ->action(function (ProcurementOrder $record, array $data): void {
@@ -105,7 +120,7 @@ class ProcurementOrdersTable
                                 ->persistent();
                         }
                     })
-                    ->visible(fn(ProcurementOrder $record) => in_array($record->status, [ProcurementOrderStatus::ORDERED->value, ProcurementOrderStatus::PARTIALLY_RECEIVED->value])),
+                    ->visible(fn (ProcurementOrder $record): bool => in_array($record->status, [ProcurementOrderStatus::ORDERED, ProcurementOrderStatus::PARTIALLY_RECEIVED], true)),
                 ViewAction::make(),
                 EditAction::make(),
             ])
@@ -113,7 +128,10 @@ class ProcurementOrdersTable
                 BulkActionGroup::make([
                     BulkAction::make('bulk_approve')
                         ->label('Approve')
-                        ->action(fn($records) => $records->each->update(['status' => ProcurementOrderStatus::APPROVED->value])),
+                        ->authorize(fn (): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
+                        ->action(fn ($records) => $records
+                            ->filter(fn (ProcurementOrder $record): bool => $record->status === ProcurementOrderStatus::SUBMITTED)
+                            ->each(fn (ProcurementOrder $record) => $record->approve(auth()->user()))),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

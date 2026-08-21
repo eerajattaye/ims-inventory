@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Inventory\InventoryTransfers\Pages;
 
 use App\Filament\Resources\Inventory\InventoryTransfers\InventoryTransferResource;
 use App\Filament\Resources\Inventory\InventoryTransfers\Widgets\InventoryTransferStats;
-use App\Filament\Resources\Inventory\InventoryTransfers\Widgets\TransitStatusWidget;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -16,7 +15,7 @@ class ListInventoryTransfers extends ListRecords
     {
         return [
             CreateAction::make()
-            ->label('Inventory Transfer'),
+                ->label('Inventory Transfer'),
 
         ];
     }
@@ -24,8 +23,7 @@ class ListInventoryTransfers extends ListRecords
     protected function getHeaderWidgets(): array
     {
         return [
-            InventoryTransferStats::class
+            InventoryTransferStats::class,
         ];
     }
-
 }

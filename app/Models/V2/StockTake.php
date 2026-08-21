@@ -2,7 +2,7 @@
 
 namespace App\Models\V2;
 
-use App\Models\StockTakeStatus;
+use App\Enums\V2\StockTakeStatus;
 use App\Models\User;
 use App\Models\V1\AssetType;
 use App\Models\V1\InventoryWarehouse;

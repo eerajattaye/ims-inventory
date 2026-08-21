@@ -2,11 +2,10 @@
 
 namespace App\Filament\Resources\Core\AssetComponents\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Support\Enums\TextSize;
-use Filament\Schemas\Components\Section;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\KeyValueEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AssetComponentInfolist
 {
@@ -67,10 +66,11 @@ class AssetComponentInfolist
                         TextEntry::make('capacity')
                             ->label('Capacity')
                             ->state(function ($record) {
-                                if (!$record->capacity) {
+                                if (! $record->capacity) {
                                     return 'N/A';
                                 }
-                                return $record->capacity .
+
+                                return $record->capacity.
                                     ($record->capacity_unit
                                         ? " {$record->capacity_unit}"
                                         : '');
@@ -96,7 +96,6 @@ class AssetComponentInfolist
                             ->placeholder('N/A'),
                     ])->columns(2),
 
-
                 Section::make('Installation & Warranty')
                     ->description('Deployment and warranty lifecycle information.')
                     ->icon('heroicon-o-calendar-days')
@@ -108,7 +107,7 @@ class AssetComponentInfolist
                             ->label('Warranty Expiry')
                             ->date()
                             ->color(
-                                fn($state) => $state && now()->gt($state)
+                                fn ($state) => $state && now()->gt($state)
                                 ? 'danger'
                                 : 'success'
                             ),

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Core\AssetTransfers\Schemas;
 
 use App\Enums\Icons;
 use App\Models\V1\Asset;
+use App\Models\V1\Location;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -42,7 +44,7 @@ class AssetTransferForm
                                     ->relationship(
                                         name: 'asset',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn(Builder $query) => $query
+                                        modifyQueryUsing: fn (Builder $query) => $query
                                             ->where('is_active', true)
                                             ->whereNotNull('location_id')
                                             ->with('location')
@@ -57,7 +59,7 @@ class AssetTransferForm
                                     ->helperText('Only assets with an assigned location are shown.')
                                     ->live()
                                     ->afterStateUpdated(function (Set $set, $state) {
-                                        $asset = \App\Models\V1\Asset::with('location')->find($state);
+                                        $asset = Asset::with('location')->find($state);
                                         if ($asset) {
                                             $set('from_location_id', $asset->location_id);
                                             $set('from_location_name', $asset->location?->name);
@@ -68,9 +70,9 @@ class AssetTransferForm
                                         }
                                     })
                                     ->rules([
-                                        fn() => static function (string $attribute, mixed $value, \Closure $fail): void {
-                                            $asset = \App\Models\V1\Asset::find($value);
-                                            if ($asset && !$asset->location_id) {
+                                        fn () => static function (string $attribute, mixed $value, Closure $fail): void {
+                                            $asset = Asset::find($value);
+                                            if ($asset && ! $asset->location_id) {
                                                 $fail('The selected asset does not have a current location.');
                                             }
                                         },
@@ -82,9 +84,9 @@ class AssetTransferForm
                                     ->relationship(
                                         name: 'toLocation',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn(Builder $query, Get $get) => $query
+                                        modifyQueryUsing: fn (Builder $query, Get $get) => $query
                                             ->where('is_active', true)
-                                            ->when($get('from_location_id'), fn($q, $id) => $q->where('id', '!=', $id))
+                                            ->when($get('from_location_id'), fn ($q, $id) => $q->where('id', '!=', $id))
                                             ->orderBy('name')
                                     )
                                     ->required()
@@ -92,10 +94,10 @@ class AssetTransferForm
                                     ->preload()
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-map-pin')
-                                    ->placeholder(fn(Get $get): string => $get('asset_id') ? 'Select destination...' : 'Select an asset first...'
+                                    ->placeholder(fn (Get $get): string => $get('asset_id') ? 'Select destination...' : 'Select an asset first...'
                                     )
-                                    ->disabled(fn(Get $get): bool => blank($get('asset_id')))
-                                    ->helperText(fn(Get $get): string => blank($get('asset_id'))
+                                    ->disabled(fn (Get $get): bool => blank($get('asset_id')))
+                                    ->helperText(fn (Get $get): string => blank($get('asset_id'))
                                         ? 'Select an asset first to see available destinations.'
                                         : 'Current location is excluded from options.'
                                     )
@@ -104,7 +106,7 @@ class AssetTransferForm
                                         $fromId = $get('from_location_id');
                                         if ($fromId && $state && $fromId == $state) {
                                             $set('to_location_id', null);
-                                            \Filament\Notifications\Notification::make()
+                                            Notification::make()
                                                 ->title('Invalid Destination')
                                                 ->body('Cannot transfer to the same location.')
                                                 ->danger()
@@ -125,7 +127,7 @@ class AssetTransferForm
                                     ->maxLength(2000)
                                     ->columnSpanFull()
                                     ->placeholder('Explain the reason for this asset transfer...')
-                                    ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/2000')
+                                    ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/2000')
                                     ->helperText('Provide a clear justification for audit and tracking purposes.'),
                             ]),
                     ])
@@ -144,8 +146,8 @@ class AssetTransferForm
                                 Placeholder::make('from_location_display')
                                     ->label('From Location')
                                     ->content(
-                                        fn(Get $get): string => $get('from_location_name')
-                                            ?? \App\Models\V1\Location::find($get('from_location_id'))?->name
+                                        fn (Get $get): string => $get('from_location_name')
+                                            ?? Location::find($get('from_location_id'))?->name
                                             ?? '—'
                                     )
                                     ->icon('heroicon-o-arrow-right-start-on-rectangle')
@@ -154,7 +156,7 @@ class AssetTransferForm
                                 Placeholder::make('to_location_display')
                                     ->label('To Location')
                                     ->content(
-                                        fn(Get $get): string => \App\Models\V1\Location::find($get('to_location_id'))?->name ?? '—'
+                                        fn (Get $get): string => Location::find($get('to_location_id'))?->name ?? '—'
                                     )
                                     ->icon('heroicon-o-arrow-left-end-on-rectangle')
                                     ->inlineLabel(),
@@ -190,7 +192,7 @@ class AssetTransferForm
                                     ->prefixIcon('heroicon-o-qr-code')
                                     ->placeholder('Optional shipment tracking ID')
                                     ->helperText('Courier or freight tracking reference.')
-                                    ->hidden(fn(Get $get): bool => !in_array($get('transfer_method'), ['Courier Service', 'Freight Shipping'])
+                                    ->hidden(fn (Get $get): bool => ! in_array($get('transfer_method'), ['Courier Service', 'Freight Shipping'])
                                     ),
 
                                 // ── Expected Arrival ──
@@ -212,112 +214,112 @@ class AssetTransferForm
                             ->schema([
                                 Placeholder::make('requested_by_display')
                                     ->label('Requested By')
-                                    ->content(fn() => Auth::user()?->name ?? 'System')
+                                    ->content(fn () => Auth::user()?->name ?? 'System')
                                     ->icon('heroicon-o-user-circle')
                                     ->inlineLabel(),
                             ]),
                     ])
                     ->columnSpan(4),
 
-// ── Hidden Fields ──
+                // ── Hidden Fields ──
                 Hidden::make('requested_by')
-                    ->default(fn() => Auth::id())
+                    ->default(fn () => Auth::id())
                     ->dehydrated()
                     ->required(),
 
                 Hidden::make('from_location_name')
                     ->dehydrated(false),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Transfer Information')
-//                            ->description('Select the asset and define the destination details.')
-//                            ->icon(Icons::TRANSFER)
-//                            ->schema([
-//                                Select::make('asset_id')
-//                                    ->relationship('asset', 'name')
-//                                    ->label('Asset')
-//                                    ->required()
-//                                    ->searchable()
-//                                    ->live(onBlur: true)
-//                                    ->helperText(fn($state) => "Select the asset to transfer, Current Location: " . Asset::find($state)?->location?->name . "")
-//                                    ->afterStateUpdated(function ($state, Set $set) {
-//                                        $asset = Asset::find($state);
-//                                        if ($asset && $asset->location_id) {
-//                                            $set('from_location_id', $asset->location_id);
-//                                            return $asset->location_id;
-//                                        }
-//                                        $set('from_location_id', null);
-//                                        return null;
-//                                    })
-//                                    ->rule(function ($state) {
-//                                        $asset = Asset::find($state);
-//                                        if ($asset && !$asset->location_id) {
-//                                            return 'The selected asset does not have a current location.';
-//                                        }
-//                                        return null;
-//                                    }),
-//
-//                                Select::make('to_location_id')
-//                                    ->label('Destination Location')
-//                                    ->relationship(
-//                                        name: 'toLocation',
-//                                        titleAttribute: 'name',
-//                                        modifyQueryUsing: fn(Builder $query) => $query->where('is_active', true),
-//                                    )
-//                                    ->required()
-//                                    ->searchable()
-//                                    ->reactive()
-//                                    ->helperText('Choose where the asset will be transferred.')
-//                                    ->rules([
-//                                        fn(Get $get) => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
-//                                            $fromLocationId = $get('from_location_id');
-//                                            $toLocationId = $get('to_location_id');
-//
-//                                            if ($fromLocationId && $toLocationId && $fromLocationId === $toLocationId) {
-//                                                $fail('Destination location cannot be the same as the asset\'s current location.');
-//                                            }
-//                                        },
-//                                    ]),
-//                                Hidden::make('from_location_id'),
-//                                Textarea::make('reason')
-//                                    ->label('Transfer Reason')
-//                                    ->required()
-//                                    ->rows(3)
-//                                    ->placeholder('Explain the reason for this asset transfer...')
-//                                    ->columnSpanFull(),
-//                            ]),
-//                    ])->columnSpan(8),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Locations')->schema([
-//                            Placeholder::make('from_location_display')
-//                                ->label('From Location')
-//                                ->content(
-//                                    fn(Get $get) => Asset::find($get('asset_id'))?->location?->name ?? '-'
-//                                )->inlineLabel(),
-//
-//                            Placeholder::make('to_location_display')
-//                                ->label('To Location')
-//                                ->content(
-//                                    fn(Get $get) => \App\Models\V1\Location::find($get('to_location_id'))?->name ?? '-'
-//                                )->inlineLabel(),
-//                        ]),
-//                        Section::make('Logistics')
-//                            ->description('Transportation and shipment details.')
-//                            ->icon(Icons::TRUCK)
-//                            ->schema([
-//                                TextInput::make('transfer_method')
-//                                    ->label('Transfer Method')
-//                                    ->placeholder('Courier, Internal Transport, Shipment')
-//                                    ->maxLength(100),
-//                                TextInput::make('tracking_number')
-//                                    ->label('Tracking Number')
-//                                    ->placeholder('Optional shipment tracking ID')
-//                                    ->maxLength(100),
-//                            ]),
-//                    ])->columnSpan(4),
-//                Hidden::make('requested_by')
-//                    ->default(Auth::user()->id),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Transfer Information')
+                //                            ->description('Select the asset and define the destination details.')
+                //                            ->icon(Icons::TRANSFER)
+                //                            ->schema([
+                //                                Select::make('asset_id')
+                //                                    ->relationship('asset', 'name')
+                //                                    ->label('Asset')
+                //                                    ->required()
+                //                                    ->searchable()
+                //                                    ->live(onBlur: true)
+                //                                    ->helperText(fn($state) => "Select the asset to transfer, Current Location: " . Asset::find($state)?->location?->name . "")
+                //                                    ->afterStateUpdated(function ($state, Set $set) {
+                //                                        $asset = Asset::find($state);
+                //                                        if ($asset && $asset->location_id) {
+                //                                            $set('from_location_id', $asset->location_id);
+                //                                            return $asset->location_id;
+                //                                        }
+                //                                        $set('from_location_id', null);
+                //                                        return null;
+                //                                    })
+                //                                    ->rule(function ($state) {
+                //                                        $asset = Asset::find($state);
+                //                                        if ($asset && !$asset->location_id) {
+                //                                            return 'The selected asset does not have a current location.';
+                //                                        }
+                //                                        return null;
+                //                                    }),
+                //
+                //                                Select::make('to_location_id')
+                //                                    ->label('Destination Location')
+                //                                    ->relationship(
+                //                                        name: 'toLocation',
+                //                                        titleAttribute: 'name',
+                //                                        modifyQueryUsing: fn(Builder $query) => $query->where('is_active', true),
+                //                                    )
+                //                                    ->required()
+                //                                    ->searchable()
+                //                                    ->reactive()
+                //                                    ->helperText('Choose where the asset will be transferred.')
+                //                                    ->rules([
+                //                                        fn(Get $get) => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                //                                            $fromLocationId = $get('from_location_id');
+                //                                            $toLocationId = $get('to_location_id');
+                //
+                //                                            if ($fromLocationId && $toLocationId && $fromLocationId === $toLocationId) {
+                //                                                $fail('Destination location cannot be the same as the asset\'s current location.');
+                //                                            }
+                //                                        },
+                //                                    ]),
+                //                                Hidden::make('from_location_id'),
+                //                                Textarea::make('reason')
+                //                                    ->label('Transfer Reason')
+                //                                    ->required()
+                //                                    ->rows(3)
+                //                                    ->placeholder('Explain the reason for this asset transfer...')
+                //                                    ->columnSpanFull(),
+                //                            ]),
+                //                    ])->columnSpan(8),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Locations')->schema([
+                //                            Placeholder::make('from_location_display')
+                //                                ->label('From Location')
+                //                                ->content(
+                //                                    fn(Get $get) => Asset::find($get('asset_id'))?->location?->name ?? '-'
+                //                                )->inlineLabel(),
+                //
+                //                            Placeholder::make('to_location_display')
+                //                                ->label('To Location')
+                //                                ->content(
+                //                                    fn(Get $get) => \App\Models\V1\Location::find($get('to_location_id'))?->name ?? '-'
+                //                                )->inlineLabel(),
+                //                        ]),
+                //                        Section::make('Logistics')
+                //                            ->description('Transportation and shipment details.')
+                //                            ->icon(Icons::TRUCK)
+                //                            ->schema([
+                //                                TextInput::make('transfer_method')
+                //                                    ->label('Transfer Method')
+                //                                    ->placeholder('Courier, Internal Transport, Shipment')
+                //                                    ->maxLength(100),
+                //                                TextInput::make('tracking_number')
+                //                                    ->label('Tracking Number')
+                //                                    ->placeholder('Optional shipment tracking ID')
+                //                                    ->maxLength(100),
+                //                            ]),
+                //                    ])->columnSpan(4),
+                //                Hidden::make('requested_by')
+                //                    ->default(Auth::user()->id),
             ])->columns(12);
     }
 }

@@ -5,12 +5,15 @@ namespace App\Filament\Resources\Core\AssetAssignments\Schemas;
 use App\Enums\Icons;
 use App\Filament\Resources\Core\Assets\AssetResource;
 use App\Filament\Resources\System\Users\UserResource;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Infolists\Components\TextEntry;
+use App\Models\User;
+use App\Models\V1\Department;
+use App\Models\V1\Location;
+use App\Models\V1\WorkOrder;
 use Filament\Infolists\Components\KeyValueEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AssetAssignmentInfolist
 {
@@ -27,7 +30,7 @@ class AssetAssignmentInfolist
                                 ->label('Assigned Asset')
                                 ->weight('semibold')
                                 ->placeholder('No Asset')
-                                ->url(fn($record): string => AssetResource::getUrl('view', ['record' => $record->asset])),
+                                ->url(fn ($record): string => AssetResource::getUrl('view', ['record' => $record->asset])),
 
                             TextEntry::make('asset.asset_tag')
                                 ->label('Asset Tag')
@@ -44,10 +47,10 @@ class AssetAssignmentInfolist
                                 ->label('Assigned To')
                                 ->state(function ($record) {
                                     return match ($record->assignable_type) {
-                                        \App\Models\User::class,
-                                        \App\Models\V1\Department::class,
-                                        \App\Models\V1\Location::class => $record->assignable?->name,
-                                        \App\Models\V1\WorkOrder::class => $record->assignable?->work_order_number,
+                                        User::class,
+                                        Department::class,
+                                        Location::class => $record->assignable?->name,
+                                        WorkOrder::class => $record->assignable?->work_order_number,
                                         default => 'N/A',
                                     };
                                 })
@@ -58,8 +61,8 @@ class AssetAssignmentInfolist
                             TextEntry::make('is_active')
                                 ->label('Assignment Status')
                                 ->badge()
-                                ->state(fn($record) => $record->is_active ? 'Active' : 'Inactive')
-                                ->color(fn($state) => $state === 'Active'
+                                ->state(fn ($record) => $record->is_active ? 'Active' : 'Inactive')
+                                ->color(fn ($state) => $state === 'Active'
                                     ? 'success'
                                     : 'danger'),
                         ])
@@ -87,7 +90,7 @@ class AssetAssignmentInfolist
                                 ->label('Returned At')
                                 ->dateTime(config('ims.dateTimeFormat'))
                                 ->placeholder('Not Returned')
-                                ->color(fn($state) => blank($state)
+                                ->color(fn ($state) => blank($state)
                                     ? 'warning'
                                     : 'success')
                                 ->icon('heroicon-o-arrow-uturn-left'),
@@ -95,10 +98,11 @@ class AssetAssignmentInfolist
                             TextEntry::make('assignment_duration')
                                 ->label('Assignment Duration')
                                 ->state(function ($record) {
-                                    if (!$record->assigned_at) {
+                                    if (! $record->assigned_at) {
                                         return 'N/A';
                                     }
                                     $endDate = $record->returned_at ?? now();
+
                                     return $record->assigned_at->diffForHumans($endDate, true);
                                 })
                                 ->badge()
@@ -112,7 +116,7 @@ class AssetAssignmentInfolist
                             TextEntry::make('assignedByUser.name')
                                 ->label('Assigned By')
                                 ->placeholder('System / Unknown')
-                                ->url(fn($record): string => UserResource::getUrl('view', ['record' => $record->assignedByUser]))
+                                ->url(fn ($record): string => $record->assignedByUser ? UserResource::getUrl('view', ['record' => $record->assignedByUser]) : '')
                                 ->icon(Icons::LINK),
 
                             TextEntry::make('created_at')

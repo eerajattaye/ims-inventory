@@ -32,12 +32,14 @@ class InventoryTransferScheduledReminderService
             Notification::make()
                 ->title('Scheduled Transfer Reminder')
                 ->body("Transfer of {$transfer->quantity} x {$transfer->assetType->name} from {$transfer->fromWarehouse->name} to {$transfer->toWarehouse->name} is scheduled for today.")
+                ->warning()
                 ->sendToDatabase($transfer->requestedBy);
 
             // Also notify warehouse managers (admins)
-            $admins = User::where('type', 'admin')->get();
+            $admins = User::where('type', 'admin')->where('is_active', true)->get();
             Notification::make()
                 ->title('Scheduled Transfer Reminder')
+                ->warning()
                 ->body("Transfer #{$transfer->id} is scheduled for today.")
                 ->sendToDatabase($admins);
         }

@@ -49,8 +49,7 @@ class InventoryStock extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(InventoryTransaction::class, 'asset_type_id', 'asset_type_id')
-            // ->where('warehouse_id', $this->warehouse_id)
-            ;
+            ->where('warehouse_id', $this->warehouse_id);
     }
 
     // Scopes
@@ -79,9 +78,13 @@ class InventoryStock extends Model
      * @throws Exception
      * @throws Throwable
      */
-    public function reserve(int $quantity): void
+    public function reserve(int $quantity, ?int $expiresInHours = null): void
     {
-        DB::transaction(function () use ($quantity): void {
+        if ($quantity <= 0) {
+            throw new \InvalidArgumentException('Reservation quantity must be positive.');
+        }
+
+        DB::transaction(function () use ($quantity, $expiresInHours): void {
             $stock = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
 
             if ($stock->quantity_available < $quantity) {
@@ -90,6 +93,9 @@ class InventoryStock extends Model
 
             $stock->quantity_reserved += $quantity;
             $stock->quantity_available -= $quantity;
+            if ($expiresInHours !== null) {
+                $stock->reservation_expires_at = now()->addHours($expiresInHours);
+            }
             $stock->saveQuietly();
 
             // Refresh local instance
@@ -102,6 +108,10 @@ class InventoryStock extends Model
      */
     public function releaseReservation(int $quantity): void
     {
+        if ($quantity <= 0) {
+            throw new \InvalidArgumentException('Release quantity must be positive.');
+        }
+
         DB::transaction(function () use ($quantity): void {
             $stock = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
 
@@ -119,13 +129,13 @@ class InventoryStock extends Model
 
     public function isBelowReorderPoint(): bool
     {
-        return $this->quantity_on_hand <= $this->reorder_point;
+        return $this->quantity_available <= $this->reorder_point;
     }
 
     public function isLowStock(): bool
     {
         return
-            $this->available_quantity <= $this->reorder_point;
+            $this->quantity_available <= $this->reorder_point;
     }
 
     // Accessors

@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             InventoryWarehouseSeeder::class,
             TagSeeder::class,
             AssetSeeder::class,
+            AssetComponentSeeder::class,
             WorkOrderSeeder::class,
             InventoryStockSeeder::class,
             ProcurementOrderSeeder::class,

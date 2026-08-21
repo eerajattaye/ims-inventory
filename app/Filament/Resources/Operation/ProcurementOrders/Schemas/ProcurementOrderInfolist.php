@@ -34,7 +34,7 @@ class ProcurementOrderInfolist
                                 ->label('Vendor')
                                 ->icon(Icons::OFFICE)
                                 ->placeholder('No Vendor Assigned')
-                                ->url(fn($record) => VendorResource::getUrl('view', ['record' => $record->vendor])),
+                                ->url(fn ($record) => VendorResource::getUrl('view', ['record' => $record->vendor])),
                             TextEntry::make('order_date')
                                 ->label('Order Date')
                                 ->date(),
@@ -44,7 +44,7 @@ class ProcurementOrderInfolist
                             TextEntry::make('actual_delivery_date')
                                 ->label('Actual Delivery')
                                 ->date()
-                                ->placeholder('Pending Delivery')
+                                ->placeholder('Pending Delivery'),
                         ])->inlineLabel(),
                     Section::make('Procurement Items')
                         ->description('Assets and quantities included in this procurement order.')
@@ -71,8 +71,7 @@ class ProcurementOrderInfolist
                                         ->label('Received')
                                         ->badge()
                                         ->color(
-                                            fn($state, $record) =>
-                                            $state >= $record->quantity_ordered
+                                            fn ($state, $record) => $state >= $record->quantity_ordered
                                             ? 'success'
                                             : 'warning'
                                         )
@@ -133,11 +132,6 @@ class ProcurementOrderInfolist
                                 ->columnSpanFull(),
                         ]),
                 ]),
-
-
-
-
-
 
             ]);
     }

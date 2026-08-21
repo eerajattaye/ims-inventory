@@ -2,15 +2,14 @@
 
 namespace App\Filament\Resources\Core\Assets\Pages;
 
-use BackedEnum;
 use App\Enums\Icons;
-use Filament\Tables\Table;
-use Illuminate\Support\Str;
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Resources\Pages\ManageRelatedRecords;
 use App\Filament\Resources\Core\Assets\AssetResource;
 use App\Filament\Resources\System\Users\UserResource;
+use BackedEnum;
+use Filament\Resources\Pages\ManageRelatedRecords;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
 class AssetLifeCycleEvent extends ManageRelatedRecords
 {
@@ -38,12 +37,12 @@ class AssetLifeCycleEvent extends ManageRelatedRecords
                 TextColumn::make('to_phase')->badge()->label('To Phase'),
                 TextColumn::make('description'),
                 TextColumn::make('performedByUser.name')
-                    ->url(fn($record) => UserResource::getUrl('view', ['record' => $record->performedByUser]))
+                    ->url(fn ($record) => UserResource::getUrl('view', ['record' => $record->performedByUser]))
                     ->icon(Icons::USER)
                     ->badge()
                     ->color('gray')
                     ->label('Perform By'),
-                TextColumn::make('created_at')->dateTime(config('ims.dateTimeFormat'))
+                TextColumn::make('created_at')->dateTime(config('ims.dateTimeFormat')),
             ]);
     }
 }

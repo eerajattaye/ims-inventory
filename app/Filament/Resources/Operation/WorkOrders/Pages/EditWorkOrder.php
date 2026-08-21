@@ -19,15 +19,15 @@ class EditWorkOrder extends EditRecord
         return [
             ViewAction::make(),
             DeleteAction::make()
-            ->before(function ($record, DeleteAction $action): void {
-                if (!in_array($record->status, ['draft', 'cancelled'])) {
-                    Notification::make()->danger()
-                        ->title('Cannot delete')
-                        ->body('Only draft or cancelled work orders can be deleted')
-                        ->send();
-                    $action->cancel();
-                }
-            }),
+                ->before(function ($record, DeleteAction $action): void {
+                    if (! in_array($record->status, ['draft', 'cancelled'])) {
+                        Notification::make()->danger()
+                            ->title('Cannot delete')
+                            ->body('Only draft or cancelled work orders can be deleted')
+                            ->send();
+                        $action->cancel();
+                    }
+                }),
             ForceDeleteAction::make(),
             RestoreAction::make(),
         ];

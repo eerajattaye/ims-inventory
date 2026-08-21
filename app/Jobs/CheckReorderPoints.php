@@ -10,7 +10,14 @@ use Illuminate\Foundation\Queue\Queueable;
 
 class CheckReorderPoints implements ShouldQueue
 {
-    use Queueable, Dispatchable;
+    use Dispatchable, Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 300;
+
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
 
     /**
      * Create a new job instance.
@@ -25,9 +32,13 @@ class CheckReorderPoints implements ShouldQueue
      */
     public function handle(): void
     {
-        $stocks = InventoryStock::whereRaw('quantity_on_hand <= reorder_point')->get();
-        foreach ($stocks as $stock) {
-            event(new ReorderPointReached($stock));
-        }
+        InventoryStock::query()
+            ->whereColumn('quantity_available', '<=', 'reorder_point')
+            ->with(['assetType', 'warehouse'])
+            ->chunkById(200, static function ($stocks): void {
+                foreach ($stocks as $stock) {
+                    ReorderPointReached::dispatch($stock);
+                }
+            });
     }
 }

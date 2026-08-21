@@ -37,7 +37,7 @@ class AssetTypeForm
                                     ->relationship(
                                         name: 'category',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
+                                        modifyQueryUsing: fn ($query) => $query->where('is_active', true)
                                     )
                                     ->required()
                                     ->searchable()
@@ -59,7 +59,7 @@ class AssetTypeForm
                                     ->afterStateUpdated(function (Set $set, $state) {
                                         $set('slug', Str::slug($state));
                                     })
-                                    ->hint(fn($state): string => is_string($state) ? strlen($state) . '/50' : '0/50')
+                                    ->hint(fn ($state): string => is_string($state) ? strlen($state).'/50' : '0/50')
                                     ->helperText('Unique identifier. Used for quick reference and search.'),
 
                                 // ── Template Name ──
@@ -88,7 +88,7 @@ class AssetTypeForm
                                     ->maxLength(2000)
                                     ->columnSpanFull()
                                     ->placeholder('Write a short description about this asset template...')
-                                    ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/2000')
+                                    ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/2000')
                                     ->helperText('Include key details that help users identify when to use this template.'),
                             ])
                             ->columns(2),
@@ -164,7 +164,7 @@ class AssetTypeForm
                                     ->onColor('success')
                                     ->offColor('danger')
                                     ->helperText('Inactive templates will not appear in asset creation dropdowns.')
-                                    ->hint(fn(Get $get): string => $get('is_active') ? 'Visible in selections' : 'Hidden from selections'),
+                                    ->hint(fn (Get $get): string => $get('is_active') ? 'Visible in selections' : 'Hidden from selections'),
                             ]),
 
                         // ═════════════════════════════════════════════════════
@@ -289,148 +289,148 @@ class AssetTypeForm
                                     ->hint('Re-orderable'),
                             ]),
                     ]),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Basic Information')
-//                            ->description('Core details and classification for this asset template.')
-//                            ->icon(Icons::EXCLAMATION_MARK)
-//                            ->schema([
-//                                Select::make('category_id')
-//                                    ->label('Category')
-//                                    ->relationship(
-//                                        name: 'category',
-//                                        titleAttribute: 'name',
-//                                        modifyQueryUsing: fn($query) => $query->where('is_active', true))
-//                                    ->required()
-//                                    ->searchable()
-//                                    ->preload(),
-//
-//                                TextInput::make('code')
-//                                    ->label('Template Code')
-//                                    ->required()
-//                                    ->unique(ignoreRecord: true)
-//                                    ->maxLength(50)
-//                                    ->placeholder('LAPTOP-DELL-001'),
-//
-//                                TextInput::make('name')
-//                                    ->label('Template Name')
-//                                    ->required()
-//                                    ->maxLength(255)
-//                                    ->placeholder('Dell Latitude 5440')
-//                                    ->columnSpanFull(),
-//
-//                                Textarea::make('description')
-//                                    ->label('Description')
-//                                    ->rows(4)
-//                                    ->placeholder('Write a short description about this asset template...')
-//                                    ->columnSpanFull(),
-//                            ])
-//                            ->compact(),
-//                        Section::make('Manufacturer Details')
-//                            ->description('Hardware and manufacturer identification details.')
-//                            ->icon(Icons::OFFICE)
-//                            ->collapsible()
-//                            ->schema([
-//                                TextInput::make('manufacturer')
-//                                    ->placeholder('Dell'),
-//
-//                                TextInput::make('model')
-//                                    ->placeholder('Latitude'),
-//
-//                                TextInput::make('model_number')
-//                                    ->label('Model Number')
-//                                    ->placeholder('5440'),
-//
-//                                TextInput::make('part_number')
-//                                    ->label('Part Number')
-//                                    ->placeholder('DL-5440-2026'),
-//
-//                                TextInput::make('sku')
-//                                    ->label('SKU')
-//                                    ->placeholder('SKU-0001')
-//                                    ->columnSpanFull(),
-//                            ])
-//                            ->columns(2)
-//                            ->compact(),
-//                    ]),
-//                Group::make()
-//                    ->schema([
-//                        Section::make('Status & Behavior')
-//                            ->description('Control template visibility and usability.')
-//                            ->icon(Icons::SLIDER_HORIZONTAL)
-//                            ->schema([
-//
-//                                Toggle::make('is_active')
-//                                    ->label('Active')
-//                                    ->helperText('Inactive templates will not appear in selections.')
-//                                    ->default(true),
-//
-//                            ])
-//                            ->compact(),
-//                        Section::make('Financial Defaults')
-//                            ->description('Default financial and lifecycle configuration.')
-//                            ->icon(Icons::MONEY)
-//                            ->collapsible()
-//                            ->schema([
-//                                TextInput::make('default_purchase_cost')
-//                                    ->label('Purchase Cost')
-//                                    ->numeric()
-//                                    ->prefix(config('ims.finance.currency'))
-//                                    ->placeholder('1200'),
-//
-//                                TextInput::make('default_salvage_value')
-//                                    ->label('Salvage Value')
-//                                    ->numeric()
-//                                    ->prefix(config('ims.finance.currency'))
-//                                    ->placeholder('100'),
-//
-//                                TextInput::make('default_warranty_months')
-//                                    ->label('Warranty Duration')
-//                                    ->numeric()
-//                                    ->default(12)
-//                                    ->suffix('Months'),
-//
-//                                TextInput::make('default_lifecycle_months')
-//                                    ->label('Lifecycle Duration')
-//                                    ->numeric()
-//                                    ->default(60)
-//                                    ->suffix('Months'),
-//
-//                                TextInput::make('default_maintenance_interval_days')
-//                                    ->label('Maintenance Interval')
-//                                    ->numeric()
-//                                    ->default(90)
-//                                    ->suffix('Days'),
-//                            ])
-//                            ->columns(2)
-//                            ->compact(),
-//                        Section::make('Specifications')
-//                            ->description('Technical specifications and predefined attributes.')
-//                            ->icon(Icons::CPU)
-//                            ->collapsible()
-//                            ->schema([
-//
-//                                KeyValue::make('specifications')
-//                                    ->label('Technical Specifications')
-//                                    ->keyLabel('Specification')
-//                                    ->valueLabel('Value')
-//                                    ->keyPlaceholder('RAM')
-//                                    ->valuePlaceholder('16GB')
-//                                    ->addActionLabel('Add Specification')
-//                                    ->columnSpanFull(),
-//
-//                                KeyValue::make('default_attributes')
-//                                    ->label('Default Attributes')
-//                                    ->keyLabel('Attribute')
-//                                    ->valueLabel('Value')
-//                                    ->keyPlaceholder('Operating System')
-//                                    ->valuePlaceholder('Windows 11 Pro')
-//                                    ->addActionLabel('Add Attribute')
-//                                    ->columnSpanFull(),
-//
-//                            ])
-//                            ->compact(),
-//                    ]),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Basic Information')
+                //                            ->description('Core details and classification for this asset template.')
+                //                            ->icon(Icons::EXCLAMATION_MARK)
+                //                            ->schema([
+                //                                Select::make('category_id')
+                //                                    ->label('Category')
+                //                                    ->relationship(
+                //                                        name: 'category',
+                //                                        titleAttribute: 'name',
+                //                                        modifyQueryUsing: fn($query) => $query->where('is_active', true))
+                //                                    ->required()
+                //                                    ->searchable()
+                //                                    ->preload(),
+                //
+                //                                TextInput::make('code')
+                //                                    ->label('Template Code')
+                //                                    ->required()
+                //                                    ->unique(ignoreRecord: true)
+                //                                    ->maxLength(50)
+                //                                    ->placeholder('LAPTOP-DELL-001'),
+                //
+                //                                TextInput::make('name')
+                //                                    ->label('Template Name')
+                //                                    ->required()
+                //                                    ->maxLength(255)
+                //                                    ->placeholder('Dell Latitude 5440')
+                //                                    ->columnSpanFull(),
+                //
+                //                                Textarea::make('description')
+                //                                    ->label('Description')
+                //                                    ->rows(4)
+                //                                    ->placeholder('Write a short description about this asset template...')
+                //                                    ->columnSpanFull(),
+                //                            ])
+                //                            ->compact(),
+                //                        Section::make('Manufacturer Details')
+                //                            ->description('Hardware and manufacturer identification details.')
+                //                            ->icon(Icons::OFFICE)
+                //                            ->collapsible()
+                //                            ->schema([
+                //                                TextInput::make('manufacturer')
+                //                                    ->placeholder('Dell'),
+                //
+                //                                TextInput::make('model')
+                //                                    ->placeholder('Latitude'),
+                //
+                //                                TextInput::make('model_number')
+                //                                    ->label('Model Number')
+                //                                    ->placeholder('5440'),
+                //
+                //                                TextInput::make('part_number')
+                //                                    ->label('Part Number')
+                //                                    ->placeholder('DL-5440-2026'),
+                //
+                //                                TextInput::make('sku')
+                //                                    ->label('SKU')
+                //                                    ->placeholder('SKU-0001')
+                //                                    ->columnSpanFull(),
+                //                            ])
+                //                            ->columns(2)
+                //                            ->compact(),
+                //                    ]),
+                //                Group::make()
+                //                    ->schema([
+                //                        Section::make('Status & Behavior')
+                //                            ->description('Control template visibility and usability.')
+                //                            ->icon(Icons::SLIDER_HORIZONTAL)
+                //                            ->schema([
+                //
+                //                                Toggle::make('is_active')
+                //                                    ->label('Active')
+                //                                    ->helperText('Inactive templates will not appear in selections.')
+                //                                    ->default(true),
+                //
+                //                            ])
+                //                            ->compact(),
+                //                        Section::make('Financial Defaults')
+                //                            ->description('Default financial and lifecycle configuration.')
+                //                            ->icon(Icons::MONEY)
+                //                            ->collapsible()
+                //                            ->schema([
+                //                                TextInput::make('default_purchase_cost')
+                //                                    ->label('Purchase Cost')
+                //                                    ->numeric()
+                //                                    ->prefix(config('ims.finance.currency'))
+                //                                    ->placeholder('1200'),
+                //
+                //                                TextInput::make('default_salvage_value')
+                //                                    ->label('Salvage Value')
+                //                                    ->numeric()
+                //                                    ->prefix(config('ims.finance.currency'))
+                //                                    ->placeholder('100'),
+                //
+                //                                TextInput::make('default_warranty_months')
+                //                                    ->label('Warranty Duration')
+                //                                    ->numeric()
+                //                                    ->default(12)
+                //                                    ->suffix('Months'),
+                //
+                //                                TextInput::make('default_lifecycle_months')
+                //                                    ->label('Lifecycle Duration')
+                //                                    ->numeric()
+                //                                    ->default(60)
+                //                                    ->suffix('Months'),
+                //
+                //                                TextInput::make('default_maintenance_interval_days')
+                //                                    ->label('Maintenance Interval')
+                //                                    ->numeric()
+                //                                    ->default(90)
+                //                                    ->suffix('Days'),
+                //                            ])
+                //                            ->columns(2)
+                //                            ->compact(),
+                //                        Section::make('Specifications')
+                //                            ->description('Technical specifications and predefined attributes.')
+                //                            ->icon(Icons::CPU)
+                //                            ->collapsible()
+                //                            ->schema([
+                //
+                //                                KeyValue::make('specifications')
+                //                                    ->label('Technical Specifications')
+                //                                    ->keyLabel('Specification')
+                //                                    ->valueLabel('Value')
+                //                                    ->keyPlaceholder('RAM')
+                //                                    ->valuePlaceholder('16GB')
+                //                                    ->addActionLabel('Add Specification')
+                //                                    ->columnSpanFull(),
+                //
+                //                                KeyValue::make('default_attributes')
+                //                                    ->label('Default Attributes')
+                //                                    ->keyLabel('Attribute')
+                //                                    ->valueLabel('Value')
+                //                                    ->keyPlaceholder('Operating System')
+                //                                    ->valuePlaceholder('Windows 11 Pro')
+                //                                    ->addActionLabel('Add Attribute')
+                //                                    ->columnSpanFull(),
+                //
+                //                            ])
+                //                            ->compact(),
+                //                    ]),
             ]);
     }
 

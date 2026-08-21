@@ -1,14 +1,37 @@
 .fi-modal.fi-modal-slide-over {
-    & .fi-modal-window-ctn {
-        padding: var(--modal-padding);
+    --slide-over-gap: 0.75rem;
+
+    .fi-modal-window-ctn {
+        padding: var(--slide-over-gap);
     }
 
-    & .fi-modal-window {
-        height: calc(100dvh - (2 * var(--modal-padding)));
-        @apply rounded-lg shadow-lg;
+    .fi-modal-window {
+        @apply rounded-xl shadow-2xl overflow-hidden;
 
-        .fi-modal-footer-actions {
-            @apply flex-row-reverse;
-        }
+        height: calc(100dvh - (var(--slide-over-gap) * 2));
+
+        display: flex;
+        flex-direction: column;
+    }
+
+    .fi-modal-header {
+        @apply shrink-0;
+    }
+
+    .fi-modal-content {
+        @apply flex-1 overflow-y-auto px-6 py-5;
+    }
+
+    .fi-modal-footer {
+        @apply shrink-0;
+    }
+
+    .fi-modal-footer-actions {
+        @apply flex-row-reverse gap-3;
+    }
+
+    .fi-modal-close-overlay {
+        backdrop-filter: blur(8px);
+        background: rgb(17 24 39 / .35);
     }
 }

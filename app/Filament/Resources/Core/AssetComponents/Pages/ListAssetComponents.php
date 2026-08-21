@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Core\AssetComponents\Pages;
 
+use App\Filament\Resources\Core\AssetComponents\AssetComponentResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use App\Filament\Resources\Core\AssetComponents\AssetComponentResource;
 
 class ListAssetComponents extends ListRecords
 {

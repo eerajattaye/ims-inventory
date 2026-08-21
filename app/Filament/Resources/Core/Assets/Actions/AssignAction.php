@@ -20,7 +20,7 @@ class AssignAction extends Action
             ->label('Assign')
             ->icon(Icons::USERPLUS)
             ->color('gray')
-            ->modalHeading(fn($record) => "Assign {$record->name}")
+            ->modalHeading(fn ($record) => "Assign {$record->name}")
             ->schema([
                 AssignmentTypeSelect::make('assignment_type'),
                 AssignableSelect::make('assignable_id'),
@@ -43,12 +43,11 @@ class AssignAction extends Action
                         ->send();
                 }
             })->visible(
-                fn($record) =>
-                $record->location_id &&
-                !$record->assignments()->where('is_active', true)->exists() &&
+                fn ($record) => $record->location_id &&
+                ! $record->assignments()->where('is_active', true)->exists() &&
                 in_array($record->status->value, ['in_storage', 'available', 'deployed'])
             )
-            ->tooltip(fn(Asset $record) => !in_array($record->status->value, ['in_storage', 'available', 'deployed'])
+            ->tooltip(fn (Asset $record) => ! in_array($record->status->value, ['in_storage', 'available', 'deployed'])
                 ? 'Asset cannot be assigned in current status'
                 : null);
     }

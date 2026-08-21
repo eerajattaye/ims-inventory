@@ -4,10 +4,11 @@ namespace App\Notifications;
 
 use App\Models\V1\Warranty;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class WarrantyExpiredNotification extends Notification
+class WarrantyExpiredNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -37,8 +38,8 @@ class WarrantyExpiredNotification extends Notification
         return (new MailMessage)
             ->subject("Warranty Expired: {$this->warranty->asset->name}")
             ->line("The warranty for asset '{$this->warranty->asset->name}' has expired.")
-            ->line("Warranty type: {$this->warranty->type}")
-            ->line("Expired on: {$this->warranty->end_date}")
+            ->line('Warranty type: '.($this->warranty->type?->getLabel() ?? $this->warranty->type?->value ?? 'Unknown'))
+            ->line('Expired on: '.$this->warranty->end_date?->toDateString())
             ->action('View Asset', url("/admin/assets/{$this->warranty->asset_id}"));
     }
 

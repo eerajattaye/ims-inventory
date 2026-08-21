@@ -14,7 +14,6 @@ use App\Models\V1\SoftwareLicense;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -25,8 +24,11 @@ class SoftwareLicenseResource extends Resource
     protected static ?string $model = SoftwareLicense::class;
 
     protected static string|BackedEnum|null $navigationIcon = Icons::KEY;
+
     protected static string|UnitEnum|null $navigationGroup = 'Software & Licenses';
+
     protected static ?int $navigationSort = 1;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema

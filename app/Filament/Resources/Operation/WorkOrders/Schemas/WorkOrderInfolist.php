@@ -11,7 +11,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Enums\TextSize;
 
 class WorkOrderInfolist
 {
@@ -79,18 +78,15 @@ class WorkOrderInfolist
                                     ->label('SLA Compliance')
                                     ->badge()
                                     ->getStateUsing(
-                                        fn(WorkOrder $record): string =>
-                                        $record->isSlaMet() ? 'Met' : 'Breached'
+                                        fn (WorkOrder $record): string => $record->isSlaMet() ? 'Met' : 'Breached'
                                     )
                                     ->color(
-                                        fn(string $state): string =>
-                                        $state === 'Met'
+                                        fn (string $state): string => $state === 'Met'
                                         ? 'success'
                                         : 'danger'
                                     )
                                     ->icon(
-                                        fn(string $state): string =>
-                                        $state === 'Met'
+                                        fn (string $state): string => $state === 'Met'
                                         ? 'heroicon-o-check-circle'
                                         : 'heroicon-o-x-circle'
                                     ),
@@ -168,7 +164,7 @@ class WorkOrderInfolist
                                     ->dateTime(config('ims.dateTimeFormat'))
                                     ->placeholder('Pending Completion'),
                             ])->hiddenLabel(),
-                    ])->columnSpanFull()
+                    ])->columnSpanFull(),
             ]);
     }
 }

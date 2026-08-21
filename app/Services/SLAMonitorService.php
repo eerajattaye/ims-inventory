@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\V1\WorkOrderPriority;
 use App\Events\V1\SlaBreached;
 use App\Models\V1\SlaDefinition;
 use App\Models\V1\WorkOrder;
@@ -10,8 +11,15 @@ class SLAMonitorService
 {
     public static function applySlaToWorkOrder(WorkOrder $workOrder): void
     {
+        $criticality = match ($workOrder->priority) {
+            WorkOrderPriority::P1 => 'critical',
+            WorkOrderPriority::P2 => 'high',
+            WorkOrderPriority::P3 => 'medium',
+            WorkOrderPriority::P4 => 'low',
+        };
+
         $sla = SlaDefinition::where('applicable_to', 'work_order')
-            ->where('criticality', $workOrder->priority) // map priority to criticality
+            ->where('criticality', $criticality)
             ->where('is_active', true)
             ->first();
 
@@ -25,25 +33,25 @@ class SLAMonitorService
     public static function checkBreaches(): void
     {
         // Response SLA breach
-        $breachedResponse = WorkOrder::whereIn('status', ['submitted', 'approved', 'in_progress'])
+        WorkOrder::whereIn('status', ['submitted', 'approved', 'in_progress'])
             ->whereNotNull('sla_response_by')
             ->where('sla_response_by', '<', now())
             ->whereNull('started_at') // not yet started
-            ->get();
-
-        foreach ($breachedResponse as $wo) {
-            event(new SlaBreached($wo, 'response'));
-        }
+            ->chunkById(200, static function ($workOrders): void {
+                foreach ($workOrders as $workOrder) {
+                    SlaBreached::dispatch($workOrder, 'response');
+                }
+            });
 
         // Resolution SLA breach
-        $breachedResolution = WorkOrder::whereIn('status', ['in_progress', 'on_hold'])
+        WorkOrder::whereIn('status', ['in_progress', 'on_hold'])
             ->whereNotNull('sla_resolve_by')
             ->where('sla_resolve_by', '<', now())
             ->whereNull('completed_at')
-            ->get();
-
-        foreach ($breachedResolution as $wo) {
-            event(new SlaBreached($wo, 'resolution'));
-        }
+            ->chunkById(200, static function ($workOrders): void {
+                foreach ($workOrders as $workOrder) {
+                    SlaBreached::dispatch($workOrder, 'resolution');
+                }
+            });
     }
 }

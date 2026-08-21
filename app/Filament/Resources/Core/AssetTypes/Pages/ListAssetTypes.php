@@ -14,7 +14,7 @@ class ListAssetTypes extends ListRecords
     {
         return [
             CreateAction::make()
-            ->label('Asset Type'),
+                ->label('Asset Type'),
         ];
     }
 }

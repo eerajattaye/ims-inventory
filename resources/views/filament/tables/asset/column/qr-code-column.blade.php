@@ -2,7 +2,7 @@
     $tagValue = $record->asset_tag;
 @endphp
 
-<div class="flex justify-center items-center">
+<div class="flex justify-start items-center">
     @if($tagValue)
         <div>
             {!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(60)->margin(0)->generate($tagValue) !!}

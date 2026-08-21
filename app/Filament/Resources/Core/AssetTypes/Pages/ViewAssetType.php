@@ -11,12 +11,13 @@ use Filament\Resources\Pages\ViewRecord;
 class ViewAssetType extends ViewRecord
 {
     protected static string $resource = AssetTypeResource::class;
-    protected static string | BackedEnum | null $navigationIcon = Icons::VIEW;
+
+    protected static string|BackedEnum|null $navigationIcon = Icons::VIEW;
 
     protected function getHeaderActions(): array
     {
         return [
-//            EditAction::make(),
+            //            EditAction::make(),
         ];
     }
 }

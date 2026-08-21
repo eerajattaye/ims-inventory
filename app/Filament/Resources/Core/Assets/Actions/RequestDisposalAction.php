@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Core\Assets\Actions;
 use App\Enums\Icons;
 use App\Enums\V2\DisposalMethod;
 use App\Models\V1\Asset;
+use App\Services\V2\AssetDisposalService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -27,7 +28,7 @@ class RequestDisposalAction extends Action
                 TextInput::make('estimated_salvage_value')->numeric()->prefix('$'),
             ])
             ->action(function (Asset $record, array $data): void {
-                \App\Services\V2\AssetDisposalService::initiateDisposal(
+                AssetDisposalService::initiateDisposal(
                     $record,
                     $data['disposal_method'],
                     $data['reason'],
@@ -37,10 +38,11 @@ class RequestDisposalAction extends Action
             })
             ->visible(function ($record) {
                 if ($record->location_id &&
-                    !$record->assignments()->where('is_active', true)->exists() &&
-                    !in_array($record->status, ['disposed', 'retired'])) {
+                    ! $record->assignments()->where('is_active', true)->exists() &&
+                    ! in_array($record->status, ['disposed', 'retired'])) {
                     return true;
                 }
+
                 return false;
             });
     }

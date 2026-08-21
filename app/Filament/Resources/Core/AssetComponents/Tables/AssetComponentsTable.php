@@ -19,7 +19,6 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use ToneGabes\Filament\Icons\Enums\Phosphor;
 
 class AssetComponentsTable
 {
@@ -31,7 +30,7 @@ class AssetComponentsTable
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('manufacturer'),
                 TextColumn::make('model'),
-                TextColumn::make('capacity')->suffix(fn($record) => $record->capacity_unit ? " {$record->capacity_unit}" : ''),
+                TextColumn::make('capacity')->suffix(fn ($record) => $record->capacity_unit ? " {$record->capacity_unit}" : ''),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('warranty_end_date')->date()->sortable(),
             ])
@@ -41,7 +40,7 @@ class AssetComponentsTable
                     ->relationship(
                         name: 'asset',
                         titleAttribute: 'name',
-                        modifyQueryUsing: fn($query) => $query->where('is_active', true)
+                        modifyQueryUsing: fn ($query) => $query->where('is_active', true)
                     )
                     ->native(false),
                 SelectFilter::make('status')
@@ -49,7 +48,7 @@ class AssetComponentsTable
                     ->native(false),
                 Filter::make('warranty_expiring_soon')
                     ->label('Warranty Expiring < 30 days')
-                    ->query(fn(Builder $query): Builder => $query->whereNotNull('warranty_end_date')
+                    ->query(fn (Builder $query): Builder => $query->whereNotNull('warranty_end_date')
                         ->whereDate('warranty_end_date', '<=', now()->addDays(30))
                         ->whereDate('warranty_end_date', '>=', now())),
             ])
@@ -69,7 +68,7 @@ class AssetComponentsTable
                                 ->title('Component marked as failed')
                                 ->send();
                         })
-                        ->visible(fn($record) => $record->status !== AssetComponentStatus::FAILED->value),
+                        ->visible(fn ($record) => $record->status !== AssetComponentStatus::FAILED->value),
                     Action::make('mark_replaced')
                         ->label('Mark Replaced')
                         ->icon('heroicon-o-arrow-path')
@@ -91,7 +90,7 @@ class AssetComponentsTable
                                 ->title('Component replaced')
                                 ->send();
                         })
-                        ->visible(fn($record) => in_array($record->status->value, ['operational', 'degraded', 'failed'])),
+                        ->visible(fn ($record) => in_array($record->status->value, ['operational', 'degraded', 'failed'])),
                 ]),
             ])
             ->toolbarActions([
@@ -99,7 +98,7 @@ class AssetComponentsTable
                     BulkAction::make('bulk_mark_failed')
                         ->label('Mark as Failed')
                         ->action(function ($records) {
-                            $records->each(fn($record) => AssetComponentService::markFailed($record));
+                            $records->each(fn ($record) => AssetComponentService::markFailed($record));
                             Notification::make()
                                 ->danger()
                                 ->title('Components marked as failed')

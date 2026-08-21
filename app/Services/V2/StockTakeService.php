@@ -7,7 +7,7 @@ use App\Enums\V2\StockTakeStatus;
 use App\Models\V1\InventoryStock;
 use App\Models\V2\StockTake;
 use App\Models\V2\StockTakeItem;
-use App\Services\User;
+use App\Models\User;
 use App\Services\V1\InventoryService;
 use Illuminate\Support\Facades\DB;
 
@@ -18,34 +18,36 @@ class StockTakeService
      */
     public static function createStockTake(array $data): StockTake
     {
-        $stockTake = StockTake::create($data);
+        return DB::transaction(function () use ($data): StockTake {
+            $stockTake = StockTake::create($data);
 
-        // Generate items based on scope
-        if ($stockTake->type === 'full' || $stockTake->type === 'cycle') {
-            $query = InventoryStock::query();
+            // Generate items based on scope
+            if ($stockTake->type === 'full' || $stockTake->type === 'cycle') {
+                $query = InventoryStock::query();
 
-            if ($stockTake->warehouse_id) {
-                $query->where('warehouse_id', $stockTake->warehouse_id);
+                if ($stockTake->warehouse_id) {
+                    $query->where('warehouse_id', $stockTake->warehouse_id);
+                }
+                if ($stockTake->asset_type_id) {
+                    $query->where('asset_type_id', $stockTake->asset_type_id);
+                }
+
+                $stocks = $query->get();
+
+                foreach ($stocks as $stock) {
+                    StockTakeItem::create([
+                        'stock_take_id' => $stockTake->id,
+                        'inventory_stock_id' => $stock->id,
+                        'asset_type_id' => $stock->asset_type_id,
+                        'warehouse_id' => $stock->warehouse_id,
+                        'expected_quantity' => $stock->quantity_on_hand,
+                        'status' => StockTakeItemStatus::PENDING->value,
+                    ]);
+                }
             }
-            if ($stockTake->asset_type_id) {
-                $query->where('asset_type_id', $stockTake->asset_type_id);
-            }
 
-            $stocks = $query->get();
-
-            foreach ($stocks as $stock) {
-                StockTakeItem::create([
-                    'stock_take_id' => $stockTake->id,
-                    'inventory_stock_id' => $stock->id,
-                    'asset_type_id' => $stock->asset_type_id,
-                    'warehouse_id' => $stock->warehouse_id,
-                    'expected_quantity' => $stock->quantity_on_hand,
-                    'status' => StockTakeItemStatus::PENDING->value,
-                ]);
-            }
-        }
-
-        return $stockTake;
+            return $stockTake;
+        });
     }
 
     /**
@@ -66,6 +68,12 @@ class StockTakeService
      */
     public static function recordCount(StockTakeItem $item, int $countedQuantity, User $counter, ?string $notes = null): void
     {
+        if (!$item->stockTake->isInProgress()) {
+            throw new \Exception('Counts can only be recorded while the stock take is in progress.');
+        }
+        if ($countedQuantity < 0) {
+            throw new \InvalidArgumentException('Counted quantity cannot be negative.');
+        }
         if ($item->status !== StockTakeItemStatus::PENDING->value) {
             throw new \Exception('This item has already been counted.');
         }
@@ -105,28 +113,38 @@ class StockTakeService
         }
 
         DB::transaction(function () use ($item, $performer): void {
-            $stock = InventoryStock::firstOrCreate(
-                [
-                    'warehouse_id' => $item->warehouse_id,
-                    'asset_type_id' => $item->asset_type_id,
-                ]
-            );
+            $lockedItem = StockTakeItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            if (!$lockedItem->isApproved()) {
+                throw new \Exception('Only approved items can be adjusted.');
+            }
+
+            $stock = InventoryStock::where('warehouse_id', $lockedItem->warehouse_id)
+                ->where('asset_type_id', $lockedItem->asset_type_id)
+                ->lockForUpdate()
+                ->firstOrCreate(
+                    [
+                        'warehouse_id' => $lockedItem->warehouse_id,
+                        'asset_type_id' => $lockedItem->asset_type_id,
+                    ],
+                    ['quantity_on_hand' => 0, 'quantity_reserved' => 0, 'quantity_available' => 0]
+                );
 
             $current = $stock->quantity_on_hand;
-            $new = $item->counted_quantity;
+            $new = $lockedItem->counted_quantity;
             $difference = $new - $current;
 
             if ($difference != 0) {
                 $transactionType = $difference > 0 ? 'adjustment_add' : 'adjustment_subtract';
                 InventoryService::adjust($stock, $transactionType, abs($difference), [
-                    'reason' => "Stock take adjustment: {$item->stockTake->name}",
+                    'reason' => "Stock take adjustment: {$lockedItem->stockTake->name}",
                     'performed_by' => $performer->id,
-                    'reference_number' => $item->stockTake->id,
+                    'reference_number' => $lockedItem->stockTake->id,
                 ]);
             }
 
-            $item->status = StockTakeItemStatus::ADJUSTED->value;
-            $item->save();
+            $lockedItem->status = StockTakeItemStatus::ADJUSTED->value;
+            $lockedItem->save();
+            $item->refresh();
         });
     }
 

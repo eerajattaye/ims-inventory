@@ -15,7 +15,6 @@ use Override;
 
 class ChangeStatusAction extends Action
 {
-
     #[Override]
     public static function make(?string $name = null): static
     {
@@ -52,6 +51,6 @@ class ChangeStatusAction extends Action
                         ->send()
                         ->persistent();
                 }
-            })->visible(fn($record): bool => !$record->assignments()->where('is_active', true)->exists());
+            })->visible(fn ($record): bool => ! $record->assignments()->where('is_active', true)->exists());
     }
 }

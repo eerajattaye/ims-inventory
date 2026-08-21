@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Core\AssetCategories\Pages;
 
+use App\Filament\Resources\Core\AssetCategories\AssetCategoryResource;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
-use App\Filament\Resources\Core\AssetCategories\AssetCategoryResource;
 
 class ViewAssetCategory extends ViewRecord
 {

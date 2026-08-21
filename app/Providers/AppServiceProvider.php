@@ -3,6 +3,17 @@
 namespace App\Providers;
 
 use App\Enums\Icons;
+use App\Enums\V1\UserType;
+use App\Models\User;
+use App\Models\V1\Alert;
+use App\Models\V1\Asset;
+use App\Models\V1\AssetAssignment;
+use App\Models\V1\InventoryStock;
+use App\Models\V1\InventoryTransfer;
+use App\Models\V1\MaintenanceRecord;
+use App\Models\V1\WorkOrder;
+use App\Models\V1\WorkOrderTask;
+use App\Observers\AssetDepreciationObserver;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -13,7 +24,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\IconColumn;
-use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use ToneGabes\Filament\Icons\Enums\Phosphor;
 
@@ -32,33 +43,33 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $listen = [
-            \App\Events\V1\AssetStatusChanged::class => [
-                \App\Listeners\LogAssetStatusChange::class,
-                \App\Listeners\UpdateAssetLifecyclePhase::class,
-            ],
-            \App\Events\V1\StockAdjusted::class => [
-                \App\Listeners\SendStockAdjustmentNotification::class,
-            ],
-            \App\Events\V1\ReorderPointReached::class => [
-                \App\Listeners\SendLowStockAlert::class,
-            ],
-            \App\Events\V1\SlaBreached::class => [
-                \App\Listeners\SendSlaBreachNotification::class,
-            ],
-            \App\Events\V1\WarrantyExpired::class => [
-                \App\Listeners\NotifyWarrantyExpired::class,
-            ],
-            \App\Events\V1\WorkOrderCompleted::class => [
-                \App\Listeners\UpdateAssetAssignmentOnWorkOrderComplete::class,
-            ],
-        ];
+        Asset::observe(AssetDepreciationObserver::class);
 
-        foreach ($listen as $event => $listeners) {
-            foreach ($listeners as $listener) {
-                Event::listen($event, $listener);
-            }
-        }
+        Gate::before(static function (User $user, string $ability, array $arguments): ?bool {
+            $subject = $arguments[0] ?? null;
+            $modelClass = is_object($subject) ? $subject::class : $subject;
+            $technicianModels = [
+                Alert::class,
+                Asset::class,
+                AssetAssignment::class,
+                InventoryStock::class,
+                InventoryTransfer::class,
+                MaintenanceRecord::class,
+                WorkOrder::class,
+                WorkOrderTask::class,
+            ];
+
+            return match ($user->type) {
+                UserType::ADMIN => true,
+                UserType::MANAGER => ($modelClass === User::class)
+                    ? in_array($ability, ['viewAny', 'view'], true)
+                    : $ability !== 'forceDelete',
+                UserType::TECHNICIAN => in_array($ability, ['viewAny', 'view'], true)
+                    || (in_array($ability, ['create', 'update'], true)
+                        && in_array($modelClass, $technicianModels, true)),
+                UserType::VIEWER => in_array($ability, ['viewAny', 'view'], true),
+            };
+        });
 
         Select::configureUsing(static function (Select $select): void {
             $select->native(false);

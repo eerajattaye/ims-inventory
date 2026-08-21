@@ -32,14 +32,12 @@ class ProcurementOrderForm
                         // ── Order Number ──
                         TextInput::make('order_number')
                             ->label('Order Number')
-                            ->required()
-                            ->unique(ignoreRecord: true)
+                            ->disabled()
+                            ->dehydrated(false)
                             ->maxLength(50)
                             ->prefixIcon('heroicon-o-hashtag')
-                            ->placeholder('PO-2026-0001')
-                            ->autocomplete(false)
-                            ->default(fn() => 'PO-' . now()->format('Y') . '-' . str_pad(\App\Models\V1\ProcurementOrder::max('id') + 1, 4, '0', STR_PAD_LEFT))
-                            ->helperText('Auto-generated format: PO-YYYY-XXXX. Must be unique.'),
+                            ->placeholder('Generated when saved')
+                            ->helperText('Generated atomically when the order is created.'),
 
                         Grid::make(2)
                             ->schema([
@@ -48,7 +46,8 @@ class ProcurementOrderForm
                                     ->label('Order Type')
                                     ->options(ProcurementOrderType::class)
                                     ->enum(ProcurementOrderType::class)
-                                    ->required()
+                                    ->disabled()
+                                    ->dehydrated(false)
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-tag')
                                     ->placeholder('Select type...')
@@ -63,13 +62,7 @@ class ProcurementOrderForm
                                     ->required()
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-signal')
-                                    ->live()
-                                    ->helperText('Current state of this procurement.')
-                                    ->afterStateUpdated(function (Set $set, $state) {
-                                        if ($state === ProcurementOrderStatus::RECEIVED) {
-                                            $set('actual_delivery_date', now());
-                                        }
-                                    }),
+                                    ->helperText('Use the Submit, Approve, Order, and Receive actions to change status.'),
 
                                 // ── Vendor ──
                                 Select::make('vendor_id')
@@ -77,7 +70,7 @@ class ProcurementOrderForm
                                     ->relationship(
                                         name: 'vendor',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                        modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                                     )
                                     ->searchable()
                                     ->preload()
@@ -101,7 +94,7 @@ class ProcurementOrderForm
                                     ->label('Expected Delivery')
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-clock')
-                                    ->minDate(fn(Get $get) => $get('order_date'))
+                                    ->minDate(fn (Get $get) => $get('order_date'))
                                     ->closeOnDateSelection()
                                     ->helperText('Estimated arrival date. Must be on or after order date.'),
 
@@ -110,7 +103,7 @@ class ProcurementOrderForm
                                     ->label('Actual Delivery')
                                     ->native(false)
                                     ->prefixIcon('heroicon-o-check-circle')
-                                    ->minDate(fn(Get $get) => $get('order_date'))
+                                    ->minDate(fn (Get $get) => $get('order_date'))
                                     ->maxDate(now()->addDay())
                                     ->closeOnDateSelection()
                                     ->helperText('Recorded when goods are received. Auto-set on status change to Delivered.'),
@@ -122,7 +115,7 @@ class ProcurementOrderForm
                             ->relationship(
                                 name: 'defaultWarehouse',
                                 titleAttribute: 'name',
-                                modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                             )
                             ->searchable()
                             ->preload()
@@ -132,7 +125,6 @@ class ProcurementOrderForm
                             ->required()
                             ->helperText('Primary warehouse where items will be received.'),
                     ]),
-
 
                 Section::make('Financial Summary')
                     ->description('Procurement cost calculation and currency information.')
@@ -153,7 +145,7 @@ class ProcurementOrderForm
                             ->live(onBlur: true)
                             ->helperText('Sum of all line items before taxes and shipping.')
                             ->afterStateUpdated(
-                                fn(Set $set, Get $get) => self::recalculateTotal($set, $get)
+                                fn (Set $set, Get $get) => self::recalculateTotal($set, $get)
                             ),
 
                         // ── Tax Amount ──
@@ -169,7 +161,7 @@ class ProcurementOrderForm
                             ->live(onBlur: true)
                             ->helperText('Applicable taxes (VAT, GST, etc.).')
                             ->afterStateUpdated(
-                                fn(Set $set, Get $get) => self::recalculateTotal($set, $get)
+                                fn (Set $set, Get $get) => self::recalculateTotal($set, $get)
                             ),
 
                         // ── Shipping Cost ──
@@ -185,7 +177,7 @@ class ProcurementOrderForm
                             ->live(onBlur: true)
                             ->helperText('Freight, handling, and delivery charges.')
                             ->afterStateUpdated(
-                                fn(Set $set, Get $get) => self::recalculateTotal($set, $get)
+                                fn (Set $set, Get $get) => self::recalculateTotal($set, $get)
                             ),
 
                         // ── Total Cost ──
@@ -225,8 +217,8 @@ class ProcurementOrderForm
                             ->reorderable()
                             ->reorderableWithButtons()
                             ->itemLabel(
-                                fn(array $state): ?string => $state['asset_type_id']
-                                    ? \App\Models\V1\AssetType::find($state['asset_type_id'])?->name
+                                fn (array $state): ?string => $state['asset_type_id']
+                                    ? AssetType::find($state['asset_type_id'])?->name
                                     : 'New Item'
                             )
                             ->addActionLabel('Add Line Item')
@@ -240,7 +232,7 @@ class ProcurementOrderForm
                                         Select::make('asset_type_id')
                                             ->label('Asset Type')
                                             ->options(
-                                                fn() => \App\Models\V1\AssetType::where('is_active', true)
+                                                fn () => AssetType::where('is_active', true)
                                                     ->orderBy('name')
                                                     ->pluck('name', 'id')
                                             )
@@ -254,7 +246,7 @@ class ProcurementOrderForm
                                             ->live()
                                             ->helperText('Type of asset being procured.')
                                             ->afterStateUpdated(function (Set $set, Get $get, $state): void {
-                                                $assetType = \App\Models\V1\AssetType::find($state);
+                                                $assetType = AssetType::find($state);
                                                 if ($assetType) {
                                                     if ($assetType->default_purchase_cost) {
                                                         $set('unit_cost', $assetType->default_purchase_cost);
@@ -281,7 +273,7 @@ class ProcurementOrderForm
                                             ->live(onBlur: true)
                                             ->helperText('Number of units to procure.')
                                             ->afterStateUpdated(
-                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
+                                                fn (Set $set, Get $get) => self::recalculateItemTotal($set, $get)
                                             ),
 
                                         // ── Unit Cost ──
@@ -297,7 +289,7 @@ class ProcurementOrderForm
                                             ->live(onBlur: true)
                                             ->helperText('Cost per individual unit.')
                                             ->afterStateUpdated(
-                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
+                                                fn (Set $set, Get $get) => self::recalculateItemTotal($set, $get)
                                             ),
 
                                         // ── Total Cost ──
@@ -332,7 +324,7 @@ class ProcurementOrderForm
                                             ->relationship(
                                                 name: 'requestedForDepartment',
                                                 titleAttribute: 'name',
-                                                modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                                modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                                             )
                                             ->searchable()
                                             ->preload()
@@ -346,7 +338,7 @@ class ProcurementOrderForm
                                             ->relationship(
                                                 name: 'requestedForLocation',
                                                 titleAttribute: 'name',
-                                                modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
+                                                modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('name')
                                             )
                                             ->searchable()
                                             ->preload()
@@ -377,7 +369,7 @@ class ProcurementOrderForm
                                             ->rows(3)
                                             ->maxLength(1000)
                                             ->placeholder('Additional procurement notes for this item...')
-                                            ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/1000')
+                                            ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/1000')
                                             ->helperText('Special instructions or vendor requirements.'),
                                     ]),
                             ])
@@ -386,6 +378,7 @@ class ProcurementOrderForm
                                     ($data['quantity_ordered'] ?? 0) * ($data['unit_cost'] ?? 0),
                                     2
                                 );
+
                                 return $data;
                             })
                             ->mutateRelationshipDataBeforeSaveUsing(function (array $data): array {
@@ -393,21 +386,22 @@ class ProcurementOrderForm
                                     ($data['quantity_ordered'] ?? 0) * ($data['unit_cost'] ?? 0),
                                     2
                                 );
+
                                 return $data;
                             })
                             ->columnSpanFull()
                             ->helperText('Add all assets to be procured. Line totals auto-calculate.'),
                     ]),
 
-// ═════════════════════════════════════════════════════
-// ADDITIONAL INFORMATION
-// ═════════════════════════════════════════════════════
+                // ═════════════════════════════════════════════════════
+                // ADDITIONAL INFORMATION
+                // ═════════════════════════════════════════════════════
                 Section::make('Additional Information')
                     ->description('Procurement terms, shipping details, approvals, and notes.')
                     ->icon('heroicon-o-document-text')
                     ->compact()
                     ->collapsible()
-                    ->collapsed(fn($operation) => $operation === 'edit')
+                    ->collapsed(fn ($operation) => $operation === 'edit')
                     ->schema([
                         // ── Payment Terms ──
                         KeyValue::make('payment_terms')
@@ -438,7 +432,7 @@ class ProcurementOrderForm
                             ->maxLength(2000)
                             ->columnSpanFull()
                             ->placeholder('Internal procurement notes, approval comments, or special instructions...')
-                            ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/2000')
+                            ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/2000')
                             ->helperText('Not visible to vendors. For internal team use only.'),
 
                         // ── Approval History ──
@@ -453,254 +447,254 @@ class ProcurementOrderForm
                             ->columnSpanFull()
                             ->helperText('Audit trail of approvals and rejections.'),
                     ]),
-//                Section::make('Order Information')
-//                    ->description('General procurement order details and vendor information.')
-//                    ->icon(Icons::CART)
-//                    ->schema([
-//                        TextInput::make('order_number')
-//                            ->label('Order Number')
-//                            ->required()
-//                            ->unique(ignoreRecord: true)
-//                            ->maxLength(50)
-//                            ->placeholder('PO-2026-0001'),
-//                        Grid::make(2)->schema([
-//                            Select::make('type')
-//                                ->label('Order Type')
-//                                ->options(ProcurementOrderType::class)
-//                                ->required()
-//                                ->searchable(),
-//                            Select::make('status')
-//                                ->label('Order Status')
-//                                ->options(ProcurementOrderStatus::class)
-//                                ->default(ProcurementOrderStatus::DRAFT)
-//                                ->required(),
-//                            Select::make('vendor_id')
-//                                ->relationship('vendor', 'name')
-//                                ->label('Vendor')
-//                                ->searchable()
-//                                ->preload()
-//                                ->placeholder('Select Vendor'),
-//
-//                            DatePicker::make('order_date')
-//                                ->label('Order Date')
-//                                ->native(false),
-//                            DatePicker::make('expected_delivery_date')
-//                                ->label('Expected Delivery Date')
-//                                ->native(false),
-//                            DatePicker::make('actual_delivery_date')
-//                                ->label('Actual Delivery Date')
-//                                ->native(false),
-//                        ]),
-//
-//                        Select::make('default_warehouse_id')
-//                            ->label('Default Receiving Warehouse')
-//                            ->relationship('defaultWarehouse', 'name')
-//                            ->searchable()
-//                            ->preload()
-//                            ->required(),
-//                    ]),
-//
-//                Section::make('Financial Summary')
-//                    ->description('Procurement cost calculation and currency information.')
-//                    ->icon('heroicon-o-banknotes')
-//                    ->columns(2)
-//                    ->schema([
-//                        TextInput::make('subtotal')
-//                            ->label('Subtotal')
-//                            ->numeric()
-//                            ->prefix(config('ims.finance.currency'))
-//                            ->default(0)
-//                            ->reactive()
-//                            ->helperText('Total before taxes and shipping')
-//                            ->afterStateUpdated(
-//                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
-//                            ),
-//
-//                        TextInput::make('tax_amount')
-//                            ->label('Tax Amount')
-//                            ->numeric()
-//                            ->prefix(config('ims.finance.currency'))
-//                            ->default(0)
-//                            ->reactive()
-//                            ->afterStateUpdated(
-//                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
-//                            ),
-//                        TextInput::make('shipping_cost')
-//                            ->label('Shipping Cost')
-//                            ->numeric()
-//                            ->prefix(config('ims.finance.currency'))
-//                            ->default(0)
-//                            ->reactive()
-//                            ->afterStateUpdated(
-//                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
-//                            ),
-//                        TextInput::make('total_cost')
-//                            ->label('Total Cost')
-//                            ->numeric()
-//                            ->prefix(config('ims.finance.currency'))
-//                            ->disabled()
-//                            ->dehydrated(true)
-//                            ->helperText('Automatically calculated'),
-//                        TextInput::make('currency')
-//                            ->label('Currency')
-//                            ->default('AFN')
-//                            ->maxLength(3)
-//                            ->placeholder('AFN'),
-//                    ]),
-//
-//                Section::make('Order Items')
-//                    ->description('Assets and quantities included in this procurement order.')
-//                    ->icon('heroicon-o-archive-box')
-//                    ->schema([
-//                        Repeater::make('items')
-//                            ->relationship('items')
-//                            ->collapsible()
-//                            ->cloneable()
-//                            ->reorderable()
-//                            ->itemLabel(
-//                                fn(array $state): ?string => $state['asset_type_id']
-//                                    ? AssetType::find($state['asset_type_id'])?->name
-//                                    : 'New Item'
-//                            )
-//                            ->schema([
-//                                Section::make('Item Details')
-//                                    ->columns(2)
-//                                    ->schema([
-//                                        Select::make('asset_type_id')
-//                                            ->label('Asset Type')
-//                                            ->options(
-//                                                AssetType::where('is_active', true)
-//                                                    ->pluck('name', 'id')
-//                                            )
-//                                            ->required()
-//                                            ->searchable()
-//                                            ->preload()
-//                                            ->reactive()
-//                                            ->afterStateUpdated(function ($state, Set $set, Get $get): void {
-//                                                $assetType = AssetType::find($state);
-//                                                if ($assetType && $assetType->default_purchase_cost) {
-//                                                    $set('unit_cost', $assetType->default_purchase_cost);
-//                                                    self::recalculateItemTotal($set, $get);
-//                                                }
-//                                            })->columnSpanFull(),
-//
-//                                        TextInput::make('quantity_ordered')
-//                                            ->label('Quantity Ordered')
-//                                            ->numeric()
-//                                            ->required()
-//                                            ->minValue(1)
-//                                            ->default(1)
-//                                            ->suffix('Units')
-//                                            ->reactive()
-//                                            ->afterStateUpdated(
-//                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
-//                                            ),
-//                                        TextInput::make('unit_cost')
-//                                            ->label('Unit Cost')
-//                                            ->numeric()
-//                                            ->required()
-//                                            ->prefix(config('ims.finance.currency'))
-//                                            ->reactive()
-//                                            ->afterStateUpdated(
-//                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
-//                                            ),
-//                                        TextInput::make('total_cost')
-//                                            ->label('Total Cost')
-//                                            ->numeric()
-//                                            ->prefix(config('ims.finance.currency'))
-//                                            ->disabled()
-//                                            ->dehydrated(true),
-//                                        TextInput::make('quantity_received')
-//                                            ->label('Quantity Received')
-//                                            ->numeric()
-//                                            ->default(0)
-//                                            ->disabled()
-//                                            ->dehydrated(false)
-//                                            ->suffix('Units'),
-//                                        Select::make('requested_for_department_id')
-//                                            ->relationship('requestedForDepartment', 'name')
-//                                            ->label('Department')
-//                                            ->searchable()
-//                                            ->preload()
-//                                            ->native(false),
-//                                        Select::make('requested_for_location_id')
-//                                            ->relationship('requestedForLocation', 'name')
-//                                            ->label('Location')
-//                                            ->searchable()
-//                                            ->preload()
-//                                            ->native(false),
-//                                    ]),
-//
-//                                Section::make('Specifications & Notes')
-//                                    ->collapsible()
-//                                    ->schema([
-//                                        KeyValue::make('specifications')
-//                                            ->keyLabel('Specification')
-//                                            ->valueLabel('Value')
-//                                            ->addActionLabel('Add Specification')
-//                                            ->reorderable()
-//                                            ->columnSpanFull(),
-//                                        Textarea::make('notes')
-//                                            ->label('Notes')
-//                                            ->rows(3)
-//                                            ->placeholder('Additional procurement notes...'),
-//                                    ]),
-//                            ])
-//                            ->mutateRelationshipDataBeforeCreateUsing(function (array $data): array {
-//                                $data['total_cost'] =
-//                                    ($data['quantity_ordered'] ?? 0)
-//                                    * ($data['unit_cost'] ?? 0);
-//
-//                                return $data;
-//                            })
-//                            ->mutateRelationshipDataBeforeSaveUsing(function (array $data): array {
-//                                $data['total_cost'] =
-//                                    ($data['quantity_ordered'] ?? 0)
-//                                    * ($data['unit_cost'] ?? 0);
-//                                return $data;
-//                            })
-//                            ->columnSpanFull(),
-//                    ]),
-//
-//                Section::make('Additional Information')
-//                    ->description('Procurement terms, shipping details, approvals, and notes.')
-//                    ->icon('heroicon-o-document-text')
-//                    ->collapsible()
-//                    ->schema([
-//                        KeyValue::make('payment_terms')
-//                            ->keyLabel('Term')
-//                            ->valueLabel('Value')
-//                            ->addActionLabel('Add Payment Term'),
-//                        KeyValue::make('shipping_info')
-//                            ->keyLabel('Field')
-//                            ->valueLabel('Value')
-//                            ->addActionLabel('Add Shipping Info'),
-//                        Textarea::make('notes')
-//                            ->label('Internal Notes')
-//                            ->rows(4)
-//                            ->columnSpanFull(),
-//                        KeyValue::make('approval_history')
-//                            ->keyLabel('Stage')
-//                            ->valueLabel('Details')
-//                            ->addActionLabel('Add Approval Entry')
-//                            ->columnSpanFull(),
-//                    ]),
+                //                Section::make('Order Information')
+                //                    ->description('General procurement order details and vendor information.')
+                //                    ->icon(Icons::CART)
+                //                    ->schema([
+                //                        TextInput::make('order_number')
+                //                            ->label('Order Number')
+                //                            ->required()
+                //                            ->unique(ignoreRecord: true)
+                //                            ->maxLength(50)
+                //                            ->placeholder('PO-2026-0001'),
+                //                        Grid::make(2)->schema([
+                //                            Select::make('type')
+                //                                ->label('Order Type')
+                //                                ->options(ProcurementOrderType::class)
+                //                                ->required()
+                //                                ->searchable(),
+                //                            Select::make('status')
+                //                                ->label('Order Status')
+                //                                ->options(ProcurementOrderStatus::class)
+                //                                ->default(ProcurementOrderStatus::DRAFT)
+                //                                ->required(),
+                //                            Select::make('vendor_id')
+                //                                ->relationship('vendor', 'name')
+                //                                ->label('Vendor')
+                //                                ->searchable()
+                //                                ->preload()
+                //                                ->placeholder('Select Vendor'),
+                //
+                //                            DatePicker::make('order_date')
+                //                                ->label('Order Date')
+                //                                ->native(false),
+                //                            DatePicker::make('expected_delivery_date')
+                //                                ->label('Expected Delivery Date')
+                //                                ->native(false),
+                //                            DatePicker::make('actual_delivery_date')
+                //                                ->label('Actual Delivery Date')
+                //                                ->native(false),
+                //                        ]),
+                //
+                //                        Select::make('default_warehouse_id')
+                //                            ->label('Default Receiving Warehouse')
+                //                            ->relationship('defaultWarehouse', 'name')
+                //                            ->searchable()
+                //                            ->preload()
+                //                            ->required(),
+                //                    ]),
+                //
+                //                Section::make('Financial Summary')
+                //                    ->description('Procurement cost calculation and currency information.')
+                //                    ->icon('heroicon-o-banknotes')
+                //                    ->columns(2)
+                //                    ->schema([
+                //                        TextInput::make('subtotal')
+                //                            ->label('Subtotal')
+                //                            ->numeric()
+                //                            ->prefix(config('ims.finance.currency'))
+                //                            ->default(0)
+                //                            ->reactive()
+                //                            ->helperText('Total before taxes and shipping')
+                //                            ->afterStateUpdated(
+                //                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
+                //                            ),
+                //
+                //                        TextInput::make('tax_amount')
+                //                            ->label('Tax Amount')
+                //                            ->numeric()
+                //                            ->prefix(config('ims.finance.currency'))
+                //                            ->default(0)
+                //                            ->reactive()
+                //                            ->afterStateUpdated(
+                //                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
+                //                            ),
+                //                        TextInput::make('shipping_cost')
+                //                            ->label('Shipping Cost')
+                //                            ->numeric()
+                //                            ->prefix(config('ims.finance.currency'))
+                //                            ->default(0)
+                //                            ->reactive()
+                //                            ->afterStateUpdated(
+                //                                fn($state, callable $set, callable $get) => self::recalculateTotal($set, $get)
+                //                            ),
+                //                        TextInput::make('total_cost')
+                //                            ->label('Total Cost')
+                //                            ->numeric()
+                //                            ->prefix(config('ims.finance.currency'))
+                //                            ->disabled()
+                //                            ->dehydrated(true)
+                //                            ->helperText('Automatically calculated'),
+                //                        TextInput::make('currency')
+                //                            ->label('Currency')
+                //                            ->default('AFN')
+                //                            ->maxLength(3)
+                //                            ->placeholder('AFN'),
+                //                    ]),
+                //
+                //                Section::make('Order Items')
+                //                    ->description('Assets and quantities included in this procurement order.')
+                //                    ->icon('heroicon-o-archive-box')
+                //                    ->schema([
+                //                        Repeater::make('items')
+                //                            ->relationship('items')
+                //                            ->collapsible()
+                //                            ->cloneable()
+                //                            ->reorderable()
+                //                            ->itemLabel(
+                //                                fn(array $state): ?string => $state['asset_type_id']
+                //                                    ? AssetType::find($state['asset_type_id'])?->name
+                //                                    : 'New Item'
+                //                            )
+                //                            ->schema([
+                //                                Section::make('Item Details')
+                //                                    ->columns(2)
+                //                                    ->schema([
+                //                                        Select::make('asset_type_id')
+                //                                            ->label('Asset Type')
+                //                                            ->options(
+                //                                                AssetType::where('is_active', true)
+                //                                                    ->pluck('name', 'id')
+                //                                            )
+                //                                            ->required()
+                //                                            ->searchable()
+                //                                            ->preload()
+                //                                            ->reactive()
+                //                                            ->afterStateUpdated(function ($state, Set $set, Get $get): void {
+                //                                                $assetType = AssetType::find($state);
+                //                                                if ($assetType && $assetType->default_purchase_cost) {
+                //                                                    $set('unit_cost', $assetType->default_purchase_cost);
+                //                                                    self::recalculateItemTotal($set, $get);
+                //                                                }
+                //                                            })->columnSpanFull(),
+                //
+                //                                        TextInput::make('quantity_ordered')
+                //                                            ->label('Quantity Ordered')
+                //                                            ->numeric()
+                //                                            ->required()
+                //                                            ->minValue(1)
+                //                                            ->default(1)
+                //                                            ->suffix('Units')
+                //                                            ->reactive()
+                //                                            ->afterStateUpdated(
+                //                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
+                //                                            ),
+                //                                        TextInput::make('unit_cost')
+                //                                            ->label('Unit Cost')
+                //                                            ->numeric()
+                //                                            ->required()
+                //                                            ->prefix(config('ims.finance.currency'))
+                //                                            ->reactive()
+                //                                            ->afterStateUpdated(
+                //                                                fn(Set $set, Get $get) => self::recalculateItemTotal($set, $get)
+                //                                            ),
+                //                                        TextInput::make('total_cost')
+                //                                            ->label('Total Cost')
+                //                                            ->numeric()
+                //                                            ->prefix(config('ims.finance.currency'))
+                //                                            ->disabled()
+                //                                            ->dehydrated(true),
+                //                                        TextInput::make('quantity_received')
+                //                                            ->label('Quantity Received')
+                //                                            ->numeric()
+                //                                            ->default(0)
+                //                                            ->disabled()
+                //                                            ->dehydrated(false)
+                //                                            ->suffix('Units'),
+                //                                        Select::make('requested_for_department_id')
+                //                                            ->relationship('requestedForDepartment', 'name')
+                //                                            ->label('Department')
+                //                                            ->searchable()
+                //                                            ->preload()
+                //                                            ->native(false),
+                //                                        Select::make('requested_for_location_id')
+                //                                            ->relationship('requestedForLocation', 'name')
+                //                                            ->label('Location')
+                //                                            ->searchable()
+                //                                            ->preload()
+                //                                            ->native(false),
+                //                                    ]),
+                //
+                //                                Section::make('Specifications & Notes')
+                //                                    ->collapsible()
+                //                                    ->schema([
+                //                                        KeyValue::make('specifications')
+                //                                            ->keyLabel('Specification')
+                //                                            ->valueLabel('Value')
+                //                                            ->addActionLabel('Add Specification')
+                //                                            ->reorderable()
+                //                                            ->columnSpanFull(),
+                //                                        Textarea::make('notes')
+                //                                            ->label('Notes')
+                //                                            ->rows(3)
+                //                                            ->placeholder('Additional procurement notes...'),
+                //                                    ]),
+                //                            ])
+                //                            ->mutateRelationshipDataBeforeCreateUsing(function (array $data): array {
+                //                                $data['total_cost'] =
+                //                                    ($data['quantity_ordered'] ?? 0)
+                //                                    * ($data['unit_cost'] ?? 0);
+                //
+                //                                return $data;
+                //                            })
+                //                            ->mutateRelationshipDataBeforeSaveUsing(function (array $data): array {
+                //                                $data['total_cost'] =
+                //                                    ($data['quantity_ordered'] ?? 0)
+                //                                    * ($data['unit_cost'] ?? 0);
+                //                                return $data;
+                //                            })
+                //                            ->columnSpanFull(),
+                //                    ]),
+                //
+                //                Section::make('Additional Information')
+                //                    ->description('Procurement terms, shipping details, approvals, and notes.')
+                //                    ->icon('heroicon-o-document-text')
+                //                    ->collapsible()
+                //                    ->schema([
+                //                        KeyValue::make('payment_terms')
+                //                            ->keyLabel('Term')
+                //                            ->valueLabel('Value')
+                //                            ->addActionLabel('Add Payment Term'),
+                //                        KeyValue::make('shipping_info')
+                //                            ->keyLabel('Field')
+                //                            ->valueLabel('Value')
+                //                            ->addActionLabel('Add Shipping Info'),
+                //                        Textarea::make('notes')
+                //                            ->label('Internal Notes')
+                //                            ->rows(4)
+                //                            ->columnSpanFull(),
+                //                        KeyValue::make('approval_history')
+                //                            ->keyLabel('Stage')
+                //                            ->valueLabel('Details')
+                //                            ->addActionLabel('Add Approval Entry')
+                //                            ->columnSpanFull(),
+                //                    ]),
 
             ]);
     }
 
     protected static function recalculateTotal(callable $set, callable $get): void
     {
-        $subtotal = (float)$get('subtotal');
-        $tax = (float)$get('tax_amount');
-        $shipping = (float)$get('shipping_cost');
+        $subtotal = (float) $get('subtotal');
+        $tax = (float) $get('tax_amount');
+        $shipping = (float) $get('shipping_cost');
         $set('total_cost', $subtotal + $tax + $shipping);
     }
 
     protected static function recalculateItemTotal(callable $set, callable $get): void
     {
-        $qty = (float)$get('quantity_ordered');
-        $unit = (float)$get('unit_cost');
+        $qty = (float) $get('quantity_ordered');
+        $unit = (float) $get('unit_cost');
         $set('total_cost', $qty * $unit);
     }
 }

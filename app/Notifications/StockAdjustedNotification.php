@@ -8,10 +8,9 @@ use App\Models\V1\InventoryTransaction;
 use Filament\Actions\Action;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class StockAdjustedNotification extends Notification
+class StockAdjustedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -42,11 +41,10 @@ class StockAdjustedNotification extends Notification
             ->title('Stock Adjusted')
             ->body("{$this->transaction->transaction_type->name}: {$this->transaction->quantity} x {$this->stock->assetType->name} at {$this->stock->warehouse->name}.")
             ->success()
-            ->send()
             ->actions([
                 Action::make('view')
                     ->button()
-                    ->url(fn() => InventoryTransactionResource::getUrl('view', ['record' => $this->transaction]))
+                    ->url(fn () => InventoryTransactionResource::getUrl('view', ['record' => $this->transaction])),
             ])
             ->getDatabaseMessage();
     }

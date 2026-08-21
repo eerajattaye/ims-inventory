@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Core\SoftwareLicenses\Pages;
 
+use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 
 class ListSoftwareLicenses extends ListRecords
 {

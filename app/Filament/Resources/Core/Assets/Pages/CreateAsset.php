@@ -2,18 +2,19 @@
 
 namespace App\Filament\Resources\Core\Assets\Pages;
 
-use Exception;
+use App\Filament\Resources\Core\Assets\AssetResource;
 use App\Models\V1\InventoryStock;
 use App\Models\V1\InventoryWarehouse;
 use App\Services\V1\InventoryService;
+use Exception;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
-use App\Filament\Resources\Core\Assets\AssetResource;
 
 class CreateAsset extends CreateRecord
 {
     protected static string $resource = AssetResource::class;
+
     protected ?string $sourceWarehouseId = null;
 
     protected function getFormSchema(): array
@@ -32,6 +33,7 @@ class CreateAsset extends CreateRecord
         // Store the warehouse ID temporarily and remove it from asset data
         $this->sourceWarehouseId = $data['source_warehouse_id'] ?? null;
         unset($data['source_warehouse_id']);
+
         return $data;
     }
 
@@ -40,7 +42,7 @@ class CreateAsset extends CreateRecord
      */
     protected function afterCreate(): void
     {
-        if (!$this->sourceWarehouseId) {
+        if (! $this->sourceWarehouseId) {
             return;
         }
 
@@ -52,7 +54,7 @@ class CreateAsset extends CreateRecord
             ->where('asset_type_id', $asset->asset_type_id)
             ->first();
 
-        if (!$stock || $stock->quantity_on_hand <= 0) {
+        if (! $stock || $stock->quantity_on_hand <= 0) {
             Notification::make()
                 ->danger()
                 ->title('Stock Decrement Failed')
@@ -65,6 +67,7 @@ class CreateAsset extends CreateRecord
                 'asset_tag' => $asset->asset_tag,
                 'warehouse_id' => $warehouseId,
             ]);
+
             return;
         }
 
@@ -83,7 +86,7 @@ class CreateAsset extends CreateRecord
 
         //        // Optionally set the asset's location to the warehouse's location
         $warehouse = InventoryWarehouse::find($warehouseId);
-        if ($warehouse && $warehouse->location_id && !$asset->location_id) {
+        if ($warehouse && $warehouse->location_id && ! $asset->location_id) {
             $asset->location_id = $warehouse->location_id;
             $asset->saveQuietly();
         }

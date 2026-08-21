@@ -3,16 +3,16 @@
 namespace App\Filament\Resources\Core\AssetAccessories\Schemas;
 
 use App\Enums\Icons;
+use App\Enums\V1\AssetAccessoryStatus;
+use Filament\Actions\Action;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Actions\Action;
-use App\Enums\V1\AssetAccessoryStatus;
-use Filament\Forms\Components\Select;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\KeyValue;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\TextInput;
 
 class AssetAccessoryForm
 {
@@ -25,40 +25,40 @@ class AssetAccessoryForm
                         // ═════════════════════════════════════════════════════
                         // ACCESSORY OVERVIEW
                         // ═════════════════════════════════════════════════════
-                        Section::make("Accessory Overview")
+                        Section::make('Accessory Overview')
                             ->description(
-                                "Core accessory information and attachment status.",
+                                'Core accessory information and attachment status.',
                             )
-                            ->icon("heroicon-o-paper-clip")
+                            ->icon('heroicon-o-paper-clip')
                             ->compact()
                             ->schema([
                                 // ── Parent Asset ──
-                                Select::make("asset_id")
-                                    ->label("Parent Asset")
+                                Select::make('asset_id')
+                                    ->label('Parent Asset')
                                     ->relationship(
-                                        name: "asset",
-                                        titleAttribute: "name",
-                                        modifyQueryUsing: fn($query) => $query
-                                            ->where("is_active", true)
-                                            ->orderBy("name"),
+                                        name: 'asset',
+                                        titleAttribute: 'name',
+                                        modifyQueryUsing: fn ($query) => $query
+                                            ->where('is_active', true)
+                                            ->orderBy('name'),
                                     )
                                     ->required()
                                     ->searchable()
                                     ->preload()
-                                    ->prefixIcon("heroicon-o-server")
+                                    ->prefixIcon('heroicon-o-server')
                                     ->native(false)
-                                    ->placeholder("Select parent asset...")
+                                    ->placeholder('Select parent asset...')
                                     ->helperText(
-                                        "The asset this accessory is assigned to.",
+                                        'The asset this accessory is assigned to.',
                                     ),
 
                                 // ── Accessory Name ──
-                                TextInput::make("name")
-                                    ->label("Accessory Name")
+                                TextInput::make('name')
+                                    ->label('Accessory Name')
                                     ->required()
                                     ->maxLength(255)
-                                    ->prefixIcon("heroicon-o-pencil")
-                                    ->placeholder("USB-C Docking Station")
+                                    ->prefixIcon('heroicon-o-pencil')
+                                    ->placeholder('USB-C Docking Station')
                                     ->autocomplete(false)
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(function (
@@ -68,20 +68,20 @@ class AssetAccessoryForm
                                     ) {
                                         // Auto-extract manufacturer from name if empty
                                         if (
-                                            blank($get("manufacturer")) &&
+                                            blank($get('manufacturer')) &&
                                             filled($state)
                                         ) {
                                             $brands = [
-                                                "Dell",
-                                                "HP",
-                                                "Apple",
-                                                "Lenovo",
-                                                "Microsoft",
-                                                "Logitech",
-                                                "Anker",
-                                                "Belkin",
-                                                "Corsair",
-                                                "Samsung",
+                                                'Dell',
+                                                'HP',
+                                                'Apple',
+                                                'Lenovo',
+                                                'Microsoft',
+                                                'Logitech',
+                                                'Anker',
+                                                'Belkin',
+                                                'Corsair',
+                                                'Samsung',
                                             ];
                                             foreach ($brands as $brand) {
                                                 if (
@@ -89,7 +89,7 @@ class AssetAccessoryForm
                                                     false
                                                 ) {
                                                     $set(
-                                                        "manufacturer",
+                                                        'manufacturer',
                                                         $brand,
                                                     );
                                                     break;
@@ -98,51 +98,51 @@ class AssetAccessoryForm
                                         }
                                     })
                                     ->helperText(
-                                        "Descriptive name including brand and model.",
+                                        'Descriptive name including brand and model.',
                                     ),
 
                                 // ── Accessory Type ──
-                                TextInput::make("accessory_type")
-                                    ->label("Accessory Type")
+                                TextInput::make('accessory_type')
+                                    ->label('Accessory Type')
                                     ->required()
                                     ->maxLength(50)
-                                    ->prefixIcon("heroicon-o-tag")
+                                    ->prefixIcon('heroicon-o-tag')
                                     ->placeholder(
-                                        "Cable, Adapter, Bracket, External Drive",
+                                        'Cable, Adapter, Bracket, External Drive',
                                     )
                                     ->datalist([
-                                        "Cable",
-                                        "Adapter",
-                                        "Bracket",
-                                        "External Drive",
-                                        "Docking Station",
-                                        "Keyboard",
-                                        "Mouse",
-                                        "Monitor",
-                                        "Webcam",
-                                        "Headset",
-                                        "Power Supply",
-                                        "Battery",
-                                        "Case",
-                                        "Stand",
-                                        "Mount",
+                                        'Cable',
+                                        'Adapter',
+                                        'Bracket',
+                                        'External Drive',
+                                        'Docking Station',
+                                        'Keyboard',
+                                        'Mouse',
+                                        'Monitor',
+                                        'Webcam',
+                                        'Headset',
+                                        'Power Supply',
+                                        'Battery',
+                                        'Case',
+                                        'Stand',
+                                        'Mount',
                                     ])
                                     ->helperText(
-                                        "Category or usage type for grouping and filtering.",
+                                        'Category or usage type for grouping and filtering.',
                                     ),
 
                                 // ── Status ──
-                                Select::make("status")
-                                    ->label("Current Status")
+                                Select::make('status')
+                                    ->label('Current Status')
                                     ->options(AssetAccessoryStatus::class)
                                     ->enum(AssetAccessoryStatus::class)
                                     ->default(AssetAccessoryStatus::ATTACHED)
                                     ->required()
                                     ->native(false)
-                                    ->prefixIcon("heroicon-o-signal")
+                                    ->prefixIcon('heroicon-o-signal')
                                     ->live()
                                     ->helperText(
-                                        "Current attachment or availability state.",
+                                        'Current attachment or availability state.',
                                     )
                                     ->afterStateUpdated(function (
                                         Set $set,
@@ -152,30 +152,30 @@ class AssetAccessoryForm
                                             $state ===
                                             AssetAccessoryStatus::DETACHED
                                         ) {
-                                            $set("quantity", 0);
+                                            $set('quantity', 0);
                                         } elseif (
                                             $state ===
                                                 AssetAccessoryStatus::ATTACHED &&
-                                            blank($set("quantity"))
+                                            blank($set('quantity'))
                                         ) {
-                                            $set("quantity", 1);
+                                            $set('quantity', 1);
                                         }
                                     }),
 
                                 // ── Quantity ──
-                                TextInput::make("quantity")
-                                    ->label("Quantity")
+                                TextInput::make('quantity')
+                                    ->label('Quantity')
                                     ->numeric()
                                     ->integer()
                                     ->required()
                                     ->default(1)
                                     ->minValue(0)
-                                    ->suffix("units")
-                                    ->prefixIcon("heroicon-o-hashtag")
-                                    ->placeholder("1")
+                                    ->suffix('units')
+                                    ->prefixIcon('heroicon-o-hashtag')
+                                    ->placeholder('1')
                                     ->live(onBlur: true)
                                     ->helperText(
-                                        "Number of units. Set to 0 if status is Detached.",
+                                        'Number of units. Set to 0 if status is Detached.',
                                     )
                                     ->afterStateUpdated(function (
                                         Set $set,
@@ -183,7 +183,7 @@ class AssetAccessoryForm
                                     ) {
                                         if (intval($state) <= 0) {
                                             $set(
-                                                "status",
+                                                'status',
                                                 AssetAccessoryStatus::DETACHED,
                                             );
                                         }
@@ -194,25 +194,25 @@ class AssetAccessoryForm
                         // ═════════════════════════════════════════════════════
                         // SPECIFICATIONS & OPERATIONAL DATA
                         // ═════════════════════════════════════════════════════
-                        Section::make("Specifications & Operational Data")
+                        Section::make('Specifications & Operational Data')
                             ->description(
-                                "Technical specifications and operational metadata.",
+                                'Technical specifications and operational metadata.',
                             )
-                            ->icon("heroicon-o-adjustments-horizontal")
+                            ->icon('heroicon-o-adjustments-horizontal')
                             ->compact()
                             ->collapsible()
                             ->schema([
-                                KeyValue::make("specifications")
-                                    ->label("Technical Specifications")
-                                    ->keyLabel("Specification")
-                                    ->valueLabel("Value")
-                                    ->keyPlaceholder("Interface")
-                                    ->valuePlaceholder("USB-C 3.2 Gen 2")
-                                    ->addActionLabel("Add Specification")
+                                KeyValue::make('specifications')
+                                    ->label('Technical Specifications')
+                                    ->keyLabel('Specification')
+                                    ->valueLabel('Value')
+                                    ->keyPlaceholder('Interface')
+                                    ->valuePlaceholder('USB-C 3.2 Gen 2')
+                                    ->addActionLabel('Add Specification')
                                     ->columnSpanFull()
                                     ->reorderable()
                                     ->helperText(
-                                        "Technical details like interface, dimensions, color, material, etc.",
+                                        'Technical details like interface, dimensions, color, material, etc.',
                                     ),
                             ]),
                     ])
@@ -223,68 +223,68 @@ class AssetAccessoryForm
                         // ═════════════════════════════════════════════════════
                         // MANUFACTURER & IDENTIFICATION
                         // ═════════════════════════════════════════════════════
-                        Section::make("Manufacturer & Identification")
+                        Section::make('Manufacturer & Identification')
                             ->description(
-                                "Vendor and hardware identification details.",
+                                'Vendor and hardware identification details.',
                             )
-                            ->icon("heroicon-o-building-office")
+                            ->icon('heroicon-o-building-office')
                             ->compact()
                             ->schema([
                                 // ── Manufacturer ──
-                                TextInput::make("manufacturer")
-                                    ->label("Manufacturer")
+                                TextInput::make('manufacturer')
+                                    ->label('Manufacturer')
                                     ->maxLength(100)
-                                    ->placeholder("Dell")
-                                    ->prefixIcon("heroicon-o-building-office")
+                                    ->placeholder('Dell')
+                                    ->prefixIcon('heroicon-o-building-office')
                                     ->datalist([
-                                        "Dell",
-                                        "HP",
-                                        "Apple",
-                                        "Lenovo",
-                                        "Microsoft",
-                                        "Logitech",
-                                        "Anker",
-                                        "Belkin",
-                                        "Corsair",
-                                        "Samsung",
-                                        "Sony",
-                                        "Jabra",
-                                        "HyperX",
-                                        "Razer",
-                                        "SteelSeries",
+                                        'Dell',
+                                        'HP',
+                                        'Apple',
+                                        'Lenovo',
+                                        'Microsoft',
+                                        'Logitech',
+                                        'Anker',
+                                        'Belkin',
+                                        'Corsair',
+                                        'Samsung',
+                                        'Sony',
+                                        'Jabra',
+                                        'HyperX',
+                                        'Razer',
+                                        'SteelSeries',
                                     ])
-                                    ->helperText("Brand or manufacturer name."),
+                                    ->helperText('Brand or manufacturer name.'),
 
                                 // ── Model ──
-                                TextInput::make("model")
-                                    ->label("Model")
+                                TextInput::make('model')
+                                    ->label('Model')
                                     ->maxLength(100)
-                                    ->placeholder("WD19 Dock")
-                                    ->prefixIcon("heroicon-o-cube")
+                                    ->placeholder('WD19 Dock')
+                                    ->prefixIcon('heroicon-o-cube')
                                     ->helperText(
-                                        "Product model or series name.",
+                                        'Product model or series name.',
                                     ),
 
                                 // ── Serial Number ──
-                                TextInput::make("serial_number")
-                                    ->label("Serial Number")
+                                TextInput::make('serial_number')
+                                    ->label('Serial Number')
                                     ->maxLength(100)
-                                    ->placeholder("SN-XXXX-XXXX")
-                                    ->prefixIcon("heroicon-o-finger-print")
+                                    ->placeholder('SN-XXXX-XXXX')
+                                    ->prefixIcon('heroicon-o-finger-print')
                                     ->unique(ignoreRecord: true)
                                     ->autocomplete(false)
                                     ->helperText(
-                                        "Unique serial number for warranty and tracking.",
+                                        'Unique serial number for warranty and tracking.',
                                     ),
 
                                 // ── Part Number ──
-                                TextInput::make("part_number")
-                                    ->label("Part Number")
+                                TextInput::make('part_number')
+                                    ->label('Part Number')
                                     ->maxLength(100)
-                                    ->placeholder("PN-XXXX")
-                                    ->prefixIcon("heroicon-o-document-text")
+                                    ->placeholder('PN-XXXX')
+                                    ->prefixIcon('heroicon-o-document-text')
                                     ->helperText(
-                                        "Manufacturer part number (MPN).",
+                                        'Manufacturer part number (MPN).',
                                     ),
                             ])
                             ->inlineLabel()
@@ -293,24 +293,24 @@ class AssetAccessoryForm
                         // ═════════════════════════════════════════════════════
                         // METADATA
                         // ═════════════════════════════════════════════════════
-                        Section::make("Metadata")
+                        Section::make('Metadata')
                             ->description(
-                                "Additional operational and tracking metadata.",
+                                'Additional operational and tracking metadata.',
                             )
-                            ->icon("heroicon-o-circle-stack")
+                            ->icon('heroicon-o-circle-stack')
                             ->compact()
                             ->collapsible()
                             ->schema([
-                                KeyValue::make("metadata")
+                                KeyValue::make('metadata')
                                     ->hiddenLabel()
-                                    ->keyLabel("Key")
-                                    ->valueLabel("Value")
-                                    ->keyPlaceholder("e.g., purchase_order")
-                                    ->valuePlaceholder("e.g., PO-2026-001")
-                                    ->addActionLabel("Add Metadata")
+                                    ->keyLabel('Key')
+                                    ->valueLabel('Value')
+                                    ->keyPlaceholder('e.g., purchase_order')
+                                    ->valuePlaceholder('e.g., PO-2026-001')
+                                    ->addActionLabel('Add Metadata')
                                     ->reorderable()
                                     ->helperText(
-                                        "Custom key-value pairs for extensibility.",
+                                        'Custom key-value pairs for extensibility.',
                                     ),
                             ]),
                     ])

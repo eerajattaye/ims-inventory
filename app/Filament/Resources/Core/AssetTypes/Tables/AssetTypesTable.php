@@ -2,21 +2,18 @@
 
 namespace App\Filament\Resources\Core\AssetTypes\Tables;
 
-use Filament\Tables\Table;
-use Filament\Actions\ViewAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\BulkAction;
-use Filament\Tables\Filters\Filter;
-use Filament\Support\Icons\Heroicon;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
-use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 
 class AssetTypesTable
@@ -43,7 +40,7 @@ class AssetTypesTable
                     ->relationship('category', 'name'),
                 TernaryFilter::make('is_active'),
                 Filter::make('has_assets')
-                    ->query(fn(Builder $query): Builder => $query->has('assets')),
+                    ->query(fn (Builder $query): Builder => $query->has('assets')),
                 TrashedFilter::make(),
             ])
             ->recordActions([
@@ -55,16 +52,16 @@ class AssetTypesTable
                     BulkAction::make('bulk_activate')
                         ->label('Activate')
                         ->icon(Heroicon::OutlinedCheck)
-                        ->action(fn($records) => $records->each->update(['is_active' => true]))
+                        ->action(fn ($records) => $records->each->update(['is_active' => true]))
                         ->color('success'),
                     BulkAction::make('bulk_deactivate')
                         ->icon(Heroicon::OutlinedXMark)
                         ->label('Deactivate')
-                        ->action(fn($records) => $records->each->update(['is_active' => false]))
+                        ->action(fn ($records) => $records->each->update(['is_active' => false]))
                         ->color('danger'),
-//                    DeleteBulkAction::make(),
-//                    ForceDeleteBulkAction::make(),
-//                    RestoreBulkAction::make(),
+                    //                    DeleteBulkAction::make(),
+                    //                    ForceDeleteBulkAction::make(),
+                    //                    RestoreBulkAction::make(),
                 ]),
             ]);
     }

@@ -49,7 +49,7 @@ class Alert extends Model
 
     public function resolve(User $user): void
     {
-        $this->status = AlertStatus::RESOLVED->name;
+        $this->status = AlertStatus::RESOLVED->value;
         $this->resolved_by = $user->id;
         $this->resolved_at = now();
         $this->save();
@@ -57,7 +57,7 @@ class Alert extends Model
 
     public function dismiss(): void
     {
-        $this->status = AlertStatus::DISMISSED->name;
+        $this->status = AlertStatus::DISMISSED->value;
         $this->save();
     }
 

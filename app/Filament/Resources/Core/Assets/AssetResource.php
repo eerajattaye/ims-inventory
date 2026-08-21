@@ -2,33 +2,36 @@
 
 namespace App\Filament\Resources\Core\Assets;
 
-use UnitEnum;
-use BackedEnum;
 use App\Enums\Icons;
-use App\Models\V1\Asset;
-use Filament\Tables\Table;
-use Filament\Schemas\Schema;
-use Filament\Resources\Resource;
-use Filament\Resources\Pages\Page;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Pages\Enums\SubNavigationPosition;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Filament\Resources\Core\Assets\Pages\EditAsset;
-use App\Filament\Resources\Core\Assets\Pages\ViewAsset;
-use App\Filament\Resources\Core\Assets\Pages\ListAssets;
-use App\Filament\Resources\Core\Assets\Pages\CreateAsset;
-use App\Filament\Resources\Core\Assets\Schemas\AssetForm;
-use App\Filament\Resources\Core\Assets\Tables\AssetsTable;
-use App\Filament\Resources\Core\Assets\Schemas\AssetInfolist;
 use App\Filament\Resources\Core\Assets\Pages\AssetLifeCycleEvent;
+use App\Filament\Resources\Core\Assets\Pages\CreateAsset;
+use App\Filament\Resources\Core\Assets\Pages\EditAsset;
+use App\Filament\Resources\Core\Assets\Pages\ListAssets;
+use App\Filament\Resources\Core\Assets\Pages\ViewAsset;
+use App\Filament\Resources\Core\Assets\Schemas\AssetForm;
+use App\Filament\Resources\Core\Assets\Schemas\AssetInfolist;
+use App\Filament\Resources\Core\Assets\Tables\AssetsTable;
+use App\Models\V1\Asset;
+use BackedEnum;
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Resources\Pages\Page;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class AssetResource extends Resource
 {
     protected static ?string $model = Asset::class;
 
     protected static string|BackedEnum|null $navigationIcon = Icons::ASSET;
-    protected static string|UnitEnum|null $navigationGroup = "Asset Management";
+
+    protected static string|UnitEnum|null $navigationGroup = 'Asset Management';
+
     protected static ?string $recordTitleAttribute = 'name';
+
     protected static ?int $navigationSort = 1;
 
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
@@ -62,10 +65,11 @@ class AssetResource extends Resource
         ];
 
         $asset = $page->getRecord();
-        if (!$asset || !$asset->assignments()->where('is_active', true)->exists()) {
+        if (! $asset || ! $asset->assignments()->where('is_active', true)->exists()) {
             $items[] = EditAsset::class;
         }
         $items = array_merge($items, [AssetLifeCycleEvent::class]);
+
         return $page->generateNavigationItems($items);
     }
 
@@ -76,7 +80,7 @@ class AssetResource extends Resource
             'create' => CreateAsset::route('/create'),
             'view' => ViewAsset::route('/{record}'),
             'edit' => EditAsset::route('/{record}/edit'),
-            'lifecycle_events' => AssetLifeCycleEvent::route('/{record}/lifecycle_events')
+            'lifecycle_events' => AssetLifeCycleEvent::route('/{record}/lifecycle_events'),
         ];
     }
 
@@ -95,11 +99,11 @@ class AssetResource extends Resource
                 'assetType',
                 'category',
                 'location',
-                'assignments' => fn($q) => $q->where('is_active', true)->with('assignable'),
+                'assignments' => fn ($q) => $q->where('is_active', true)->with('assignable'),
                 'components',
                 'accessories',
-                'warranties' => fn($q) => $q->where('status', 'active'),
-                'vendor'
+                'warranties' => fn ($q) => $q->where('status', 'active'),
+                'vendor',
             ]);
     }
 }

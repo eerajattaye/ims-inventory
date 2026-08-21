@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\Core\AssetTransfers\Schemas;
 
 use App\Enums\Icons;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AssetTransferInfolist
 {
@@ -67,7 +67,7 @@ class AssetTransferInfolist
                             ->money(config('ims.finance.currency'))
                             ->label('Transfer Cost')
                             ->icon('heroicon-o-currency-dollar')
-                            ->placeholder(config('ims.finance.currency') . '0.00'),
+                            ->placeholder(config('ims.finance.currency').'0.00'),
                         TextEntry::make('expected_delivery_date')
                             ->date()
                             ->label('Expected Delivery')
@@ -76,7 +76,7 @@ class AssetTransferInfolist
                         TextEntry::make('actual_delivery_date')
                             ->date()
                             ->label('Actual Delivery')
-                            ->color(fn($state) => filled($state)
+                            ->color(fn ($state) => filled($state)
                                 ? 'success'
                                 : 'warning')
                             ->placeholder('Pending Delivery')
@@ -93,10 +93,11 @@ class AssetTransferInfolist
                                 ) {
                                     return 'Delayed';
                                 }
+
                                 return 'In Transit';
                             })
                             ->badge()
-                            ->color(fn($state) => match ($state) {
+                            ->color(fn ($state) => match ($state) {
                                 'Delivered' => 'success',
                                 'Delayed' => 'danger',
                                 'In Transit' => 'warning',
@@ -120,7 +121,7 @@ class AssetTransferInfolist
                                 TextEntry::make('timestamp')->dateTime(config('ims.dateTimeFormat')),
                                 TextEntry::make('action')->badge(),
                                 TextEntry::make('user_name'),
-                                TextEntry::make('notes')
+                                TextEntry::make('notes'),
                             ]),
                     ]),
             ]);

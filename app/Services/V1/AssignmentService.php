@@ -4,7 +4,7 @@ namespace App\Services\V1;
 
 use App\Enums\V1\AssetStatus;
 use App\Enums\V1\AssignmentType;
-
+use App\Events\V1\AssetAssigned;
 use App\Models\User;
 use App\Models\V1\Asset;
 use App\Models\V1\AssetAssignment;
@@ -21,6 +21,7 @@ class AssignmentService
 {
     /**
      * Assign an asset to a compatible entity.
+     *
      * @throws Exception
      * @throws Throwable
      */
@@ -46,11 +47,11 @@ class AssignmentService
         // ]);
 
         $allowedStatuses = ['in_storage', 'available', 'deployed'];
-        if (!in_array($asset->status->value, $allowedStatuses)) {
+        if (! in_array($asset->status->value, $allowedStatuses)) {
             throw new Exception("Asset status '{$asset->status->getLabel()}' does not allow assignment.");
         }
 
-        return DB::transaction(static function () use ($asset, $type, $assignableType, $assignableId, $conditions) {
+        return DB::transaction(static function () use ($asset, $type, $assignableId, $conditions) {
             // Create new polymorphic assignment
             /** @var AssetAssignment $assignment */
             $assignment = $asset->assignments()->create([
@@ -65,7 +66,7 @@ class AssignmentService
             // Update asset status to 'in_use' if it was 'in_storage'
             if ($asset->status === AssetStatus::IN_STORAGE) {
                 $asset->update([
-                    'status' => AssetStatus::IN_USE
+                    'status' => AssetStatus::IN_USE,
                 ]);
             }
 
@@ -79,16 +80,16 @@ class AssignmentService
                 eventData: $conditions
             );
 
-            //            event(new AssetAssigned($assignment));
+            AssetAssigned::dispatch($assignment);
 
             return $assignment;
         });
 
-        // 8. Dispatch event
     }
 
     /**
      * Return an asset from its current assignment
+     *
      * @throws Throwable
      */
     public function return(
@@ -144,7 +145,7 @@ class AssignmentService
         }
 
         $assignableType = self::resolveAssignableType($type);
-        if (!$assignableType::find($assignableId)) {
+        if (! $assignableType::find($assignableId)) {
             throw new Exception("Assignable {$type->value} not found.");
         }
     }
@@ -156,7 +157,7 @@ class AssignmentService
             AssignmentType::DEPARTMENT => Department::class,
             AssignmentType::LOCATION => Location::class,
             AssignmentType::WORK_ORDER => WorkOrder::class,
-            default => throw new Exception("Invalid assignment type"),
+            default => throw new Exception('Invalid assignment type'),
         };
     }
 }

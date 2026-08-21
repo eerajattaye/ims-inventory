@@ -6,24 +6,21 @@ use App\Events\V1\SlaBreached;
 use App\Notifications\SlaBreachNotification;
 use App\Services\NotificationService;
 use App\Services\V1\AlertService;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class SendSlaBreachNotification
+class SendSlaBreachNotification implements ShouldQueueAfterCommit
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
+    public int $tries = 3;
 
-    /**
-     * Handle the event.
-     */
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
+
     public function handle(SlaBreached $event): void
     {
-        AlertService::create($event->toAlert());
-        $notification = new SlaBreachNotification($event->workOrder, $event->type);
-        NotificationService::sendToAdmins($notification);
+        $alert = AlertService::slaBreach($event->workOrder, $event->type);
+        if ($alert->wasRecentlyCreated) {
+            $notification = new SlaBreachNotification($event->workOrder, $event->type);
+            NotificationService::sendToAdmins($notification);
+        }
     }
 }

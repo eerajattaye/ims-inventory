@@ -3,16 +3,24 @@
 namespace App\Jobs;
 
 use App\Enums\V1\InventoryTransferStatus;
+use App\Models\User;
 use App\Models\V1\InventoryTransfer;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Log;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 class CheckDelayedTransfers implements ShouldQueue
 {
-    use Queueable, Dispatchable;
+    use Dispatchable, Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 300;
+
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
 
     /**
      * Create a new job instance.
@@ -34,35 +42,37 @@ class CheckDelayedTransfers implements ShouldQueue
         ])
             ->whereNotNull('expected_delivery_date')
             ->whereDate('expected_delivery_date', '<', now())
+            ->where(function ($query): void {
+                $query->whereNull('delay_notification_sent_at')
+                    ->orWhereDate('delay_notification_sent_at', '<', today());
+            })
             ->with(['requestedBy', 'fromWarehouse', 'toWarehouse', 'assetType'])
-            ->get();
+            ->chunkById(100, static function ($transfers): void {
+                $admins = User::where('type', 'admin')->where('is_active', true)->get();
 
-        if ($delayedTransfers->isEmpty()) {
-            Log::info('No delayed transfers found.');
-            return;
-        }
+                foreach ($transfers as $transfer) {
+                    $daysDelayed = $transfer->expected_delivery_date->diffInDays(today());
+                    $recipients = $admins
+                        ->when($transfer->requestedBy?->is_active, fn ($users) => $users->push($transfer->requestedBy))
+                        ->unique('id')
+                        ->values();
 
-        foreach ($delayedTransfers as $transfer) {
-            $daysDelayed = now()->diffInDays($transfer->expected_delivery_date);
+                    if ($recipients->isNotEmpty()) {
+                        Notification::make()
+                            ->warning()
+                            ->title('Transfer Delayed')
+                            ->body("Transfer of {$transfer->quantity} x {$transfer->assetType?->name} from {$transfer->fromWarehouse?->name} to {$transfer->toWarehouse?->name} is {$daysDelayed} days overdue.")
+                            ->sendToDatabase($recipients);
+                    }
 
-            // Notify requester
-            Notification::make()
-                ->title("⚠️ Transfer Delayed")
-                ->body("Transfer of {$transfer->quantity} x {$transfer->assetType->name} from {$transfer->fromWarehouse->name} to {$transfer->toWarehouse->name} is {$daysDelayed} days overdue.")
-                ->sendToDatabase($transfer->requestedBy);
+                    $transfer->forceFill(['delay_notification_sent_at' => now()])->saveQuietly();
 
-            // Notify all admins
-            $admins = \App\Models\User::where('type', 'admin')->get();
-            Notification::make()
-                ->title("⚠️ Transfer Delayed")
-                ->body("Transfer #{$transfer->id} is {$daysDelayed} days overdue.")
-                ->sendToDatabase($admins);
-
-            Log::warning('Transfer delayed', [
-                'transfer_id' => $transfer->id,
-                'expected_delivery_date' => $transfer->expected_delivery_date,
-                'days_delayed' => $daysDelayed,
-            ]);
-        }
+                    Log::warning('Transfer delayed', [
+                        'transfer_id' => $transfer->id,
+                        'expected_delivery_date' => $transfer->expected_delivery_date,
+                        'days_delayed' => $daysDelayed,
+                    ]);
+                }
+            });
     }
 }

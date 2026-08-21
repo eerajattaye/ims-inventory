@@ -2,11 +2,10 @@
 
 namespace App\Filament\Resources\Core\AssetAccessories\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Support\Enums\TextSize;
-use Filament\Schemas\Components\Section;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\KeyValueEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AssetAccessoryInfolist
 {

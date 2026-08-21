@@ -1,6 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 /* @import '../admin/section.css'; */
-@import '../admin/forms.css';
+/* @import '../admin/forms.css'; */
 @import '../admin/modals.css';
 
 @source '../../../../app/Filament/**/*';

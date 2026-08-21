@@ -2,27 +2,32 @@
 
 namespace App\Filament\Resources\Core\AssetTransfers;
 
-use UnitEnum;
-use BackedEnum;
 use App\Enums\Icons;
-use Filament\Tables\Table;
-use Filament\Schemas\Schema;
-use Filament\Resources\Resource;
-use App\Models\V1\AssetTransfer;
-use App\Filament\Resources\Core\AssetTransfers\Pages\ViewAssetTransfer;
+use App\Filament\Resources\Core\AssetTransfers\Pages\CreateAssetTransfer;
 use App\Filament\Resources\Core\AssetTransfers\Pages\EditAssetTransfer;
 use App\Filament\Resources\Core\AssetTransfers\Pages\ListAssetTransfers;
-use App\Filament\Resources\Core\AssetTransfers\Pages\CreateAssetTransfer;
+use App\Filament\Resources\Core\AssetTransfers\Pages\ViewAssetTransfer;
 use App\Filament\Resources\Core\AssetTransfers\Schemas\AssetTransferForm;
-use App\Filament\Resources\Core\AssetTransfers\Tables\AssetTransfersTable;
 use App\Filament\Resources\Core\AssetTransfers\Schemas\AssetTransferInfolist;
+use App\Filament\Resources\Core\AssetTransfers\Tables\AssetTransfersTable;
+use App\Models\V1\AssetTransfer;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 class AssetTransferResource extends Resource
 {
     protected static ?string $model = AssetTransfer::class;
+
     protected static ?string $modelLabel = 'Transfers';
+
     protected static string|BackedEnum|null $navigationIcon = Icons::TRANSFER;
+
     protected static string|UnitEnum|null $navigationGroup = 'Asset Management';
+
     protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'reason';
@@ -59,7 +64,7 @@ class AssetTransferResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->with(['asset', 'fromLocation', 'toLocation', 'requestedBy', 'approvedBy']);

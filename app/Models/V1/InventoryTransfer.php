@@ -14,9 +14,11 @@ class InventoryTransfer extends Model
     use HasAuditLog, HasUuids;
 
     protected $guarded = [];
+
     protected $casts = [
         'transfer_cost' => 'decimal:2',
         'expected_delivery_date' => 'date',
+        'delay_notification_sent_at' => 'datetime',
         'actual_delivery_date' => 'date',
         'approved_at' => 'datetime',
         'received_at' => 'datetime',
@@ -86,13 +88,18 @@ class InventoryTransfer extends Model
     {
         return $this->expected_delivery_date &&
             $this->expected_delivery_date->isPast() &&
-            !in_array($this->status, ['completed', 'cancelled']);
+            ! in_array($this->status, [
+                InventoryTransferStatus::COMPLETED,
+                InventoryTransferStatus::CANCELLED,
+            ], true);
     }
 
     public function getDaysInTransitAttribute(): ?int
     {
-        if ($this->status !== 'in_transit' || !$this->approved_at)
+        if ($this->status !== InventoryTransferStatus::IN_TRANSIT || ! $this->approved_at) {
             return null;
+        }
+
         return now()->diffInDays($this->approved_at, false);
     }
 
@@ -117,27 +124,31 @@ class InventoryTransfer extends Model
         return $this->status === InventoryTransferStatus::COMPLETED;
     }
 
-     public function isRejected(): bool
-     {
-         return $this->status === InventoryTransferStatus::REJECTED;
-     }
+    public function isRejected(): bool
+    {
+        return $this->status === InventoryTransferStatus::REJECTED;
+    }
 
     public function canBeApproved(): bool
     {
-        return $this->status === 'pending';
+        return $this->status === InventoryTransferStatus::PENDING;
     }
 
     public function canBeReceived(): bool
     {
-        return in_array($this->status, ['approved', 'in_transit']);
+        return in_array($this->status, [
+            InventoryTransferStatus::APPROVED,
+            InventoryTransferStatus::IN_TRANSIT,
+        ], true);
     }
 
     public function markAsInTransit(?User $approvedBy = null): void
     {
-        if (!$this->canBeApproved())
-            return;
+        if (! $this->canBeApproved()) {
+            throw new \LogicException('Only pending transfers can be marked in transit.');
+        }
         $this->update([
-            'status' => 'in_transit',
+            'status' => InventoryTransferStatus::IN_TRANSIT,
             'approved_by' => $approvedBy?->id,
             'approved_at' => now(),
         ]);
@@ -145,10 +156,11 @@ class InventoryTransfer extends Model
 
     public function markAsReceived(User $receivedBy, ?string $notes = null): void
     {
-        if (!$this->canBeReceived())
-            return;
+        if (! $this->canBeReceived()) {
+            throw new \LogicException('Only approved or in-transit transfers can be received.');
+        }
         $this->update([
-            'status' => 'completed',
+            'status' => InventoryTransferStatus::COMPLETED,
             'received_by' => $receivedBy->id,
             'received_at' => now(),
             'notes' => $notes ? "$this->notes\n[Received]: $notes" : $this->notes,
@@ -177,10 +189,11 @@ class InventoryTransfer extends Model
      */
     public function getDaysRemainingAttribute(): ?int
     {
-        if (!$this->expected_delivery_date || $this->isCompleted()) {
+        if (! $this->expected_delivery_date || $this->isCompleted()) {
             return null;
         }
         $days = now()->diffInDays($this->expected_delivery_date, false);
+
         return max(0, $days);
     }
 
@@ -189,13 +202,14 @@ class InventoryTransfer extends Model
      */
     public function isDelayed(): bool
     {
-        if (!$this->isInTransit() && !$this->isApproved()) {
+        if (! $this->isInTransit() && ! $this->isApproved()) {
             return false;
         }
-        if (!$this->expected_delivery_date) {
+        if (! $this->expected_delivery_date) {
             return false;
         }
-        return now()->greaterThan($this->expected_delivery_date) && !$this->isCompleted();
+
+        return now()->greaterThan($this->expected_delivery_date) && ! $this->isCompleted();
     }
 
     public function reconciledBy(): BelongsTo
@@ -210,9 +224,10 @@ class InventoryTransfer extends Model
 
     public function hasQuantityDiscrepancy(): bool
     {
-        if (!$this->isCompleted() || $this->received_quantity === null) {
+        if (! $this->isCompleted() || $this->received_quantity === null) {
             return false;
         }
+
         return $this->received_quantity !== $this->quantity;
     }
 }

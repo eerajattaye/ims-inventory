@@ -2,11 +2,11 @@
 
 namespace App\Services\V1;
 
-use App\Events\LicenseLowSeats;
 use App\Models\User;
 use App\Models\V1\Asset;
 use App\Models\V1\LicenseAllocation;
 use App\Models\V1\SoftwareLicense;
+use App\Enums\V1\LicenseAllocationStatus;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -18,24 +18,23 @@ class LicenseService
      */
     public static function allocate(SoftwareLicense $license, Asset $asset, ?string $notes = null): LicenseAllocation
     {
-        if ($license->available_seats <= 0) {
-            throw new Exception("No available seats for license {$license->name}");
-        }
-        return DB::transaction(function ($license, $asset, $notes) {
+        return DB::transaction(function () use ($license, $asset, $notes) {
+            $lockedLicense = SoftwareLicense::whereKey($license->id)->lockForUpdate()->firstOrFail();
+            if ($lockedLicense->available_seats <= 0) {
+                throw new Exception("No available seats for license {$lockedLicense->name}");
+            }
+
             $allocation = LicenseAllocation::create([
-                'license_id' => $license->id,
+                'license_id' => $lockedLicense->id,
                 'asset_id' => $asset->id,
                 'allocated_at' => now(),
+                'status' => LicenseAllocationStatus::ACTIVE,
                 'notes' => $notes,
             ]);
 
-            $license->decrement('available_seats');
-            $license->increment('used_seats');
-
-            // Checking available seat if below 5 then fire notification or event
-            //        if ($license->available_seats <= 5) {
-            //            event(new LicenseLowSeats($license));
-            //        }
+            $lockedLicense->increment('used_seats');
+            $license->refresh();
+            AlertService::syncLicenseSeats($license);
 
             return $allocation;
         });
@@ -44,29 +43,45 @@ class LicenseService
 
     public static function revoke(LicenseAllocation $allocation): void
     {
-        $license = $allocation->license;
-        $allocation->status = 'revoked';
-        $allocation->revoked_at = now();
-        $allocation->save();
-        $license->increment('available_seats');
-        $license->decrement('used_seats');
+        DB::transaction(function () use ($allocation): void {
+            $lockedAllocation = LicenseAllocation::whereKey($allocation->id)->lockForUpdate()->firstOrFail();
+            if (!$lockedAllocation->is_active) {
+                return;
+            }
+
+            $license = SoftwareLicense::whereKey($lockedAllocation->license_id)->lockForUpdate()->firstOrFail();
+            $lockedAllocation->status = 'revoked';
+            $lockedAllocation->revoked_at = now();
+            $lockedAllocation->save();
+
+            if ($license->used_seats > 0) {
+                $license->decrement('used_seats');
+            }
+            AlertService::syncLicenseSeats($license->fresh());
+
+            $allocation->refresh();
+        });
     }
 
     public static function allocateToUser(SoftwareLicense $license, User $user, ?string $notes = null): LicenseAllocation
     {
-        if ($license->available_seats <= 0) {
-            throw new \Exception("No available seats for license {$license->name}");
-        }
-        return DB::transaction(function ($license, $user, $notes) {
+        return DB::transaction(function () use ($license, $user, $notes) {
+            $lockedLicense = SoftwareLicense::whereKey($license->id)->lockForUpdate()->firstOrFail();
+            if ($lockedLicense->available_seats <= 0) {
+                throw new Exception("No available seats for license {$lockedLicense->name}");
+            }
+
             $allocation = LicenseAllocation::create([
-                'license_id' => $license->id,
+                'license_id' => $lockedLicense->id,
                 'user_id' => $user->id,
                 'allocated_at' => now(),
+                'status' => LicenseAllocationStatus::ACTIVE,
                 'notes' => $notes,
             ]);
 
-            $license->decrement('available_seats');
-            $license->increment('used_seats');
+            $lockedLicense->increment('used_seats');
+            $license->refresh();
+            AlertService::syncLicenseSeats($license);
             return $allocation;
         });
     }

@@ -3,7 +3,6 @@
 namespace App\Models\V1;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -17,6 +16,7 @@ class DepreciationSchedule extends Model
         'yearly_schedule' => 'array',
         'start_date' => 'date',
         'end_date' => 'date',
+        'last_depreciated_at' => 'date',
         'purchase_cost' => 'decimal:2',
         'salvage_value' => 'decimal:2',
         'useful_life_months' => 'integer',
@@ -57,28 +57,29 @@ class DepreciationSchedule extends Model
 
     public function getRemainingValuePercentageAttribute(): float
     {
-        $cost = (float)($this->purchase_cost ?? 0);
+        $cost = (float) ($this->purchase_cost ?? 0);
 
         if ($cost <= 0) {
             return 0.0;
         }
 
-        $bookValue = (float)($this->current_book_value ?? 0);
+        $bookValue = (float) ($this->current_book_value ?? 0);
+
         return round(($bookValue / $cost) * 100, 2);
     }
 
     public function getRemainingMonthsAttribute(): ?int
     {
-        if (!$this->start_date || !$this->end_date) {
+        if (! $this->start_date || ! $this->end_date) {
             return null;
         }
+
         return now()->diffInMonths($this->end_date, false);
     }
 
-
     public function applyMonthlyDepreciation(): void
     {
-        if (!$this->is_active) {
+        if (! $this->is_active) {
             return;
         }
 

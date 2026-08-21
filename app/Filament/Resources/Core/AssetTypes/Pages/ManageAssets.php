@@ -6,7 +6,6 @@ use App\Enums\Icons;
 use App\Filament\Resources\Core\Assets\Tables\AssetsTable;
 use App\Filament\Resources\Core\AssetTypes\AssetTypeResource;
 use BackedEnum;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRelatedRecords;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -16,9 +15,10 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 class ManageAssets extends ManageRelatedRecords
 {
     protected static string $resource = AssetTypeResource::class;
-    protected static string | BackedEnum | null $navigationIcon = Icons::ASSET;
-    protected static string $relationship = 'assets';
 
+    protected static string|BackedEnum|null $navigationIcon = Icons::ASSET;
+
+    protected static string $relationship = 'assets';
 
     public function table(Table $table): Table
     {

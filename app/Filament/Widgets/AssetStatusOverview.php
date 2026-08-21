@@ -6,10 +6,13 @@ use App\Models\V1\Asset;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Filament\Widgets\Widget;
 
 class AssetStatusOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
+    protected int|string|array $columnSpan = 'full';
+
     protected function getStats(): array
     {
         return [
@@ -27,7 +30,7 @@ class AssetStatusOverview extends StatsOverviewWidget
                 ->color('warning'),
             Stat::make('Retired', Asset::where('status', 'retired')->count())
                 ->description('End of life')
-                ->icon(Heroicon::OutlinedNoSymbol)
+                ->icon('heroicon-' . Heroicon::OutlinedNoSymbol->value)
                 ->color('danger'),
         ];
     }

@@ -3,38 +3,31 @@
 namespace App\Filament\Resources\System\Users\Schemas;
 
 use App\Enums\Icons;
-use App\Filament\Resources\Core\AssetAssignments\AssetAssignmentResource;
-use App\Filament\Resources\Core\AssetTransfers\AssetTransferResource;
-use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
-use App\Filament\Resources\Inventory\MaintenanceRecords\MaintenanceRecordResource;
-use App\Filament\Resources\Operation\ProcurementOrders\ProcurementOrderResource;
-use App\Filament\Resources\Operation\WorkOrders\WorkOrderResource;
-use App\Filament\Resources\System\Alerts\AlertResource;
-use App\Models\Alert;
-use Bjanczak\FilamentFlexFields\Filament\Forms\Components\CountryField;
-use Bjanczak\FilamentFlexFields\Filament\Forms\Components\FlexTextareaField;
-use Bjanczak\FilamentFlexFields\Filament\Forms\Components\FlexTextInput;
-use Bjanczak\FilamentFlexFields\Filament\Forms\Components\PhoneField;
-use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\CoverCard;
-use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\ItemCard;
-use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\ItemCardStack;
-use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\SegmentTabs;
-use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\SegmentTabs\SegmentTab;
-use Bjanczak\FilamentFlexFields\Support\GravityIcon;
+use Filament\Schemas\Schema;
 use Filament\Actions\Action;
+use Filament\Support\Enums\TextSize;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\EmptyState;
+use ToneGabes\Filament\Icons\Enums\Phosphor;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\EmptyState;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Schema;
-use Filament\Support\Enums\TextSize;
-use Filament\Support\Icons\Heroicon;
-use ToneGabes\Filament\Icons\Enums\Phosphor;
+use App\Filament\Resources\Operation\WorkOrders\WorkOrderResource;
+use Bjanczak\FilamentFlexFields\Filament\Forms\Components\PhoneField;
+use App\Filament\Resources\Core\AssetTransfers\AssetTransferResource;
+use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\CoverCard;
+use Bjanczak\FilamentFlexFields\Filament\Forms\Components\CountryField;
+use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\SegmentTabs;
+use Bjanczak\FilamentFlexFields\Filament\Forms\Components\FlexTextInput;
+use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
+use App\Filament\Resources\Core\AssetAssignments\AssetAssignmentResource;
+use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\ItemCardStack;
+use Bjanczak\FilamentFlexFields\Filament\Forms\Components\FlexTextareaField;
+use App\Filament\Resources\Operation\ProcurementOrders\ProcurementOrderResource;
+use App\Filament\Resources\Inventory\MaintenanceRecords\MaintenanceRecordResource;
+use Bjanczak\FilamentFlexFields\Filament\Schemas\Components\SegmentTabs\SegmentTab;
 
 class UserInfolist
 {
@@ -255,7 +248,7 @@ class UserInfolist
                                     description: 'Get started by creating a Software License.',
                                     icon: Icons::KEY,
                                     url: SoftwareLicenseResource::getUrl('create')
-                                )->hidden(fn($record) => $record->performedInventoryTransactions()->exists()),
+                                )->hidden(fn($record) => $record->licenseAllocations()->exists()),
                                 RepeatableEntry::make('licenseAllocations')
                                     ->table([
                                         RepeatableEntry\TableColumn::make('Name'),
@@ -296,32 +289,8 @@ class UserInfolist
                     ])
                     ->variant('deafult')
                     ->fullWidth()
-                    ->columnSpanFull(),
-
-                ItemCardStack::make()
-                    ->stackGap('lg')
-                    ->extraAttributes(['class' => 'fff-form-layout fff-form-layout--wide'])
-                    ->schema([
-                        CoverCard::make()
-                            ->backgroundImage('https://cdn.example.com/hero.jpg')
-                            ->ratio('21:9')
-                            ->fullWidth()
-                            ->topTitle('New listing'),
-                        SegmentTabs::make('Listing')
-                            ->variant('ghost')
-                            ->fullWidth()
-                            ->tabs([
-                                SegmentTab::make('Details')->schema([
-                                    FlexTextInput::make('name')->label('Name'),
-                                    FlexTextareaField::make('description')->label('Description'),
-                                ]),
-                                SegmentTab::make('Location')->schema([
-                                    CountryField::make('country'),
-                                    PhoneField::make('phone'),
-                                ]),
-                            ]),
-                    ])
-                ,
+                    ->columnSpanFull()
+                    ->expandSelectedLabel(true),
 
 //                Tabs::make('Relationships')
 //                    ->contained(true)

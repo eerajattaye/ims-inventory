@@ -105,11 +105,21 @@ class InventoryTransaction extends Model
     public static function apply(InventoryStock $stock, array $data): self
     {
         return DB::transaction(static function () use ($stock, $data) {
-            $beforeOnHand = $stock->quantity_on_hand;
-            $beforeReserved = $stock->quantity_reserved;
+            $lockedStock = InventoryStock::whereKey($stock->id)->lockForUpdate()->firstOrFail();
+            $beforeOnHand = $lockedStock->quantity_on_hand;
+            $beforeReserved = $lockedStock->quantity_reserved;
 
-            $quantity = $data['quantity'];
-            $type = $data['transaction_type'];
+            $quantity = (int) $data['quantity'];
+            if ($quantity <= 0) {
+                throw new \InvalidArgumentException('Quantity must be positive.');
+            }
+
+            $type = $data['transaction_type'] instanceof InventoryTransactionType
+                ? $data['transaction_type']->value
+                : $data['transaction_type'];
+            if (InventoryTransactionType::tryFrom($type) === null) {
+                throw new \InvalidArgumentException("Unsupported inventory transaction type: {$type}");
+            }
 
             // Handle quantity_on_hand changes
             $newOnHand = match ($type) {
@@ -132,20 +142,22 @@ class InventoryTransaction extends Model
             if ($newReserved < 0) {
                 throw new \RuntimeException("Insufficient reserved stock. Requested: {$quantity}, Reserved: {$beforeReserved}");
             }
-            if ($type === 'reservation' && $stock->quantity_available < $quantity) {
+            if ($type === 'reservation' && $lockedStock->quantity_available < $quantity) {
                 throw new \RuntimeException("Insufficient available stock for reservation.");
             }
 
             $newAvailable = $newOnHand - $newReserved;
+            if ($newAvailable < 0) {
+                throw new \RuntimeException("Insufficient available stock. Required: {$quantity}, Available: {$lockedStock->quantity_available}");
+            }
 
-            // Lock and update stock
-            $lockedStock = InventoryStock::whereKey($stock->id)->lockForUpdate()->firstOrFail();
             $lockedStock->quantity_on_hand = $newOnHand;
             $lockedStock->quantity_reserved = $newReserved;
             $lockedStock->quantity_available = $newAvailable;
             $lockedStock->saveQuietly();
 
             return self::create(array_merge($data, [
+                'transaction_type' => $type,
                 'quantity_before' => $beforeOnHand,
                 'quantity_after' => $newOnHand,
                 'warehouse_id' => $lockedStock->warehouse_id,

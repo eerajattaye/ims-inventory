@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Core\AssetTransfers\Pages;
 
-use Throwable;
-use Mockery\Exception;
+use App\Filament\Resources\Core\AssetTransfers\AssetTransferResource;
 use App\Services\V1\AssetTransferService;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
-use App\Filament\Resources\Core\AssetTransfers\AssetTransferResource;
+use Mockery\Exception;
+use Throwable;
 
 class CreateAssetTransfer extends CreateRecord
 {
@@ -26,14 +26,14 @@ class CreateAssetTransfer extends CreateRecord
         $toLocation = $this->record->toLocation;
         try {
             //            $data = new AssetTransferRequestDTO(
-//                asset: $asset,
-//                toLocation: $toLocation,
-//                reason: $this->record->reason,
-//                transferMethod: $this->record->transferMethod,
-//                trackingNumber: $this->record->trackingNumber,
-//                notes: $this->record->notes
-//            );
-//            AssetTransferService::requestTransfer($data);
+            //                asset: $asset,
+            //                toLocation: $toLocation,
+            //                reason: $this->record->reason,
+            //                transferMethod: $this->record->transferMethod,
+            //                trackingNumber: $this->record->trackingNumber,
+            //                notes: $this->record->notes
+            //            );
+            //            AssetTransferService::requestTransfer($data);
             AssetTransferService::initializeTransfer($transfer);
         } catch (Exception $e) {
             Notification::make()

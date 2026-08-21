@@ -117,6 +117,7 @@ class InventoryTransferService
             Notification::make()
                 ->title('Inventory Transfer Approved')
                 ->body("Transfer of {$transfer->quantity} x {$transfer->assetType->name} has been approved.")
+                ->success()
                 ->sendToDatabase($transfer->requestedBy);
         });
     }
@@ -237,6 +238,7 @@ class InventoryTransferService
             Notification::make()
                 ->title('Inventory Transfer Completed')
                 ->body("Transfer of {$transfer->quantity} x {$transfer->assetType->name} has been completed.")
+                ->success()
                 ->sendToDatabase($transfer->requestedBy);
         });
     }
@@ -251,8 +253,8 @@ class InventoryTransferService
         string            $reason
     ): void
     {
-        if ($transfer->isCompleted()) {
-            throw new Exception('Completed transfers cannot be cancelled.');
+        if ($transfer->isCompleted() || $transfer->isRejected() || $transfer->status === InventoryTransferStatus::CANCELLED) {
+            throw new Exception('Terminal transfers cannot be cancelled.');
         }
 
         DB::transaction(static function () use ($transfer, $reason,$canceller): void {
@@ -278,7 +280,49 @@ class InventoryTransferService
             Notification::make()
                 ->title('Inventory Transfer Cancelled')
                 ->body("Transfer of {$transfer->quantity} x {$transfer->assetType->name} has been cancelled. Reason: {$reason}")
+                ->warning()
                 ->sendToDatabase($transfer->requestedBy);
+        });
+    }
+
+    /**
+     * Reject a pending transfer and release its stock reservation.
+     *
+     * @throws Throwable
+     */
+    public static function rejectTransfer(
+        InventoryTransfer $transfer,
+        User $rejector,
+        string $reason
+    ): void {
+        if (!$transfer->isPending()) {
+            throw new Exception('Only pending transfers can be rejected.');
+        }
+
+        DB::transaction(static function () use ($transfer, $rejector, $reason): void {
+            $lockedTransfer = InventoryTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            if (!$lockedTransfer->isPending()) {
+                throw new Exception('Only pending transfers can be rejected.');
+            }
+
+            $stock = InventoryStock::where('warehouse_id', $lockedTransfer->from_warehouse_id)
+                ->where('asset_type_id', $lockedTransfer->asset_type_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $stock->releaseReservation($lockedTransfer->quantity);
+
+            $lockedTransfer->update([
+                'status' => InventoryTransferStatus::REJECTED,
+                'notes' => $reason,
+            ]);
+            $lockedTransfer->addChainOfCustodyEntry('Rejected', $rejector, $reason);
+            $transfer->refresh();
+
+            Notification::make()
+                ->title('Inventory Transfer Rejected')
+                ->body("Transfer of {$lockedTransfer->quantity} x {$lockedTransfer->assetType->name} was rejected. Reason: {$reason}")
+                ->danger()
+                ->sendToDatabase($lockedTransfer->requestedBy);
         });
     }
 

@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Inventory\InventoryTransfers\Schemas;
 
+use App\Models\V1\InventoryStock;
 use App\Models\V1\InventoryWarehouse;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -28,14 +30,14 @@ class InventoryTransferForm
                         Select::make('inventory_stock_id')
                             ->label('Source Stock')
                             ->options(function () {
-                                return \App\Models\V1\InventoryStock::query()
+                                return InventoryStock::query()
                                     ->with(['assetType', 'warehouse'])
                                     ->where('quantity_available', '>', 0)
-                                    ->whereHas('warehouse', fn($q) => $q->where('is_active', true))
+                                    ->whereHas('warehouse', fn ($q) => $q->where('is_active', true))
                                     ->orderBy('asset_type_id')
                                     ->get()
-                                    ->mapWithKeys(fn($stock) => [
-                                        $stock->id => "{$stock->assetType->name} — {$stock->warehouse->name} (Available: {$stock->quantity_available})"
+                                    ->mapWithKeys(fn ($stock) => [
+                                        $stock->id => "{$stock->assetType->name} — {$stock->warehouse->name} (Available: {$stock->quantity_available})",
                                     ]);
                             })
                             ->required()
@@ -47,7 +49,7 @@ class InventoryTransferForm
                             ->live()
                             ->helperText('Only stocks with available quantity are shown.')
                             ->afterStateUpdated(function (Set $set, Get $get, $state) {
-                                $stock = \App\Models\V1\InventoryStock::with(['assetType', 'warehouse'])->find($state);
+                                $stock = InventoryStock::with(['assetType', 'warehouse'])->find($state);
                                 if ($stock) {
                                     $set('asset_type_id', $stock->asset_type_id);
                                     $set('from_warehouse_id', $stock->warehouse_id);
@@ -72,7 +74,7 @@ class InventoryTransferForm
                         Select::make('to_warehouse_id')
                             ->label('Destination Warehouse')
                             ->options(
-                                fn() => \App\Models\V1\InventoryWarehouse::where('is_active', true)
+                                fn () => InventoryWarehouse::where('is_active', true)
                                     ->orderBy('name')
                                     ->pluck('name', 'id')
                             )
@@ -88,7 +90,7 @@ class InventoryTransferForm
                                 $fromId = $get('from_warehouse_id');
                                 if ($fromId && $state && $fromId == $state) {
                                     $set('to_warehouse_id', null);
-                                    \Filament\Notifications\Notification::make()
+                                    Notification::make()
                                         ->title('Invalid Destination')
                                         ->body('Source and destination warehouses cannot be the same.')
                                         ->danger()
@@ -96,7 +98,7 @@ class InventoryTransferForm
                                 }
                             })
                             ->rules([
-                                fn(Get $get) => static function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                fn (Get $get) => static function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                                     $fromId = $get('from_warehouse_id');
                                     if ($fromId && $value && $fromId == $value) {
                                         $fail('Destination warehouse cannot be the same as the source warehouse.');
@@ -111,13 +113,12 @@ class InventoryTransferForm
                             ->integer()
                             ->required()
                             ->minValue(1)
-                            ->maxValue(fn(Get $get): int => (int) ($get('max_quantity') ?? 0))
+                            ->maxValue(fn (Get $get): int => (int) ($get('max_quantity') ?? 0))
                             ->suffix('units')
                             ->prefixIcon('heroicon-o-hashtag')
-                            ->placeholder(fn(Get $get): string => 'Max: ' . ($get('max_quantity') ?? 0))
-                            ->disabled(fn(Get $get): bool => blank($get('inventory_stock_id')))
-                            ->helperText(fn(Get $get): string =>
-                            blank($get('inventory_stock_id'))
+                            ->placeholder(fn (Get $get): string => 'Max: '.($get('max_quantity') ?? 0))
+                            ->disabled(fn (Get $get): bool => blank($get('inventory_stock_id')))
+                            ->helperText(fn (Get $get): string => blank($get('inventory_stock_id'))
                                 ? 'Select a source stock first.'
                                 : "Maximum available: {$get('max_quantity')} units"
                             )
@@ -149,7 +150,7 @@ class InventoryTransferForm
                             ->maxLength(1000)
                             ->columnSpanFull()
                             ->placeholder('Explain why this stock is being transferred between warehouses...')
-                            ->hint(fn($state): string => (is_string($state) ? strlen($state) : 0) . '/1000')
+                            ->hint(fn ($state): string => (is_string($state) ? strlen($state) : 0).'/1000')
                             ->helperText('Required for audit trail and inventory reconciliation.'),
 
                         // ── Expected Delivery ──
@@ -184,8 +185,7 @@ class InventoryTransferForm
                             ->prefixIcon('heroicon-o-qr-code')
                             ->placeholder('Optional shipment tracking ID')
                             ->helperText('Carrier tracking reference for shipment visibility.')
-                            ->hidden(fn(Get $get): bool =>
-                            !in_array($get('carrier'), ['DHL Express', 'FedEx', 'UPS', 'Local Courier'])
+                            ->hidden(fn (Get $get): bool => ! in_array($get('carrier'), ['DHL Express', 'FedEx', 'UPS', 'Local Courier'])
                             ),
 
                         // ── Transfer Cost ──
@@ -202,7 +202,7 @@ class InventoryTransferForm
                     ->columns(2)
                     ->columnSpanFull(),
 
-// ── Hidden Fields ──
+                // ── Hidden Fields ──
                 Hidden::make('asset_type_id')
                     ->dehydrated()
                     ->required(),
@@ -222,73 +222,73 @@ class InventoryTransferForm
                     ->dehydrated(false),
 
                 Hidden::make('requested_by')
-                    ->default(fn() => auth()->id())
+                    ->default(fn () => auth()->id())
                     ->dehydrated()
                     ->required(),
-//                Section::make('Transfer Information')
-//                    ->schema([
-//                        Select::make('asset_type_id')
-//                            ->label('Source Stock')
-//                            ->options(function () {
-//                                return \App\Models\V1\InventoryStock::with('assetType', 'warehouse')
-//                                    ->get()
-//                                    ->mapWithKeys(fn($stock) => [
-//                                        $stock->id => "{$stock->assetType->name} - {$stock->warehouse->name} (Available: {$stock->quantity_available})"
-//                                    ]);
-//                            })
-//                            ->required()
-//                            ->searchable()
-//                            ->reactive()
-//                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
-//                                $stock = \App\Models\V1\InventoryStock::find($state);
-//                                if ($stock) {
-//                                    $set('asset_type_id', $stock->asset_type_id);
-//                                    $set('from_warehouse_id', $stock->warehouse_id);
-//                                    $set('max_quantity', $stock->quantity_available);
-//                                }
-//                            }),
-//                        Hidden::make('asset_type_id'),
-//                        Hidden::make('from_warehouse_id'),
-//                        Select::make('to_warehouse_id')
-//                            ->label('Destination Warehouse')
-//                            ->options(InventoryWarehouse::where('is_active', true)->pluck('name', 'id'))
-//                            ->required()
-//                            ->searchable()
-//                            ->reactive()
-//                            ->rule(function (callable $get) {
-//                                $fromId = $get('from_warehouse_id');
-//                                $toId = $get('to_warehouse_id');
-//                                if ($fromId && $toId && $fromId === $toId) {
-//                                    return 'Destination warehouse cannot be the same as source warehouse.';
-//                                }
-//                                return null;
-//                            }),
-//                        TextInput::make('quantity')
-//                            ->label('Transfer Quantity')
-//                            ->numeric()
-//                            ->required()
-//                            ->minValue(1)
-//                            ->maxLength(fn (callable $get) => $get('max_quantity') ?? 999999)
-//                            ->helperText(fn (callable $get) => "Maximum available: {$get('max_quantity')}"),
-//                        Textarea::make('reason')
-//                            ->required()
-//                            ->rows(3),
-//                        DatePicker::make('expected_delivery_date')
-//                            ->label('Expected Delivery Date')
-//                            ->nullable()
-//                            ->helperText('Estimated date when items will arrive at destination warehouse'),
-//                        TextInput::make('carrier')
-//                            ->label('Carrier / Shipper')
-//                            ->maxLength(255),
-//                        TextInput::make('tracking_number')
-//                            ->maxLength(255),
-//                        TextInput::make('transfer_cost')
-//                            ->label('Transfer Cost')
-//                            ->numeric()
-//                            ->prefix('AFN'),
-//                    ])->columns(2)
-//                ->columnSpanFull(),
-//                Hidden::make('requested_by')->dehydrateStateUsing(fn () => auth()->user()->id),
+                //                Section::make('Transfer Information')
+                //                    ->schema([
+                //                        Select::make('asset_type_id')
+                //                            ->label('Source Stock')
+                //                            ->options(function () {
+                //                                return \App\Models\V1\InventoryStock::with('assetType', 'warehouse')
+                //                                    ->get()
+                //                                    ->mapWithKeys(fn($stock) => [
+                //                                        $stock->id => "{$stock->assetType->name} - {$stock->warehouse->name} (Available: {$stock->quantity_available})"
+                //                                    ]);
+                //                            })
+                //                            ->required()
+                //                            ->searchable()
+                //                            ->reactive()
+                //                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                //                                $stock = \App\Models\V1\InventoryStock::find($state);
+                //                                if ($stock) {
+                //                                    $set('asset_type_id', $stock->asset_type_id);
+                //                                    $set('from_warehouse_id', $stock->warehouse_id);
+                //                                    $set('max_quantity', $stock->quantity_available);
+                //                                }
+                //                            }),
+                //                        Hidden::make('asset_type_id'),
+                //                        Hidden::make('from_warehouse_id'),
+                //                        Select::make('to_warehouse_id')
+                //                            ->label('Destination Warehouse')
+                //                            ->options(InventoryWarehouse::where('is_active', true)->pluck('name', 'id'))
+                //                            ->required()
+                //                            ->searchable()
+                //                            ->reactive()
+                //                            ->rule(function (callable $get) {
+                //                                $fromId = $get('from_warehouse_id');
+                //                                $toId = $get('to_warehouse_id');
+                //                                if ($fromId && $toId && $fromId === $toId) {
+                //                                    return 'Destination warehouse cannot be the same as source warehouse.';
+                //                                }
+                //                                return null;
+                //                            }),
+                //                        TextInput::make('quantity')
+                //                            ->label('Transfer Quantity')
+                //                            ->numeric()
+                //                            ->required()
+                //                            ->minValue(1)
+                //                            ->maxLength(fn (callable $get) => $get('max_quantity') ?? 999999)
+                //                            ->helperText(fn (callable $get) => "Maximum available: {$get('max_quantity')}"),
+                //                        Textarea::make('reason')
+                //                            ->required()
+                //                            ->rows(3),
+                //                        DatePicker::make('expected_delivery_date')
+                //                            ->label('Expected Delivery Date')
+                //                            ->nullable()
+                //                            ->helperText('Estimated date when items will arrive at destination warehouse'),
+                //                        TextInput::make('carrier')
+                //                            ->label('Carrier / Shipper')
+                //                            ->maxLength(255),
+                //                        TextInput::make('tracking_number')
+                //                            ->maxLength(255),
+                //                        TextInput::make('transfer_cost')
+                //                            ->label('Transfer Cost')
+                //                            ->numeric()
+                //                            ->prefix('AFN'),
+                //                    ])->columns(2)
+                //                ->columnSpanFull(),
+                //                Hidden::make('requested_by')->dehydrateStateUsing(fn () => auth()->user()->id),
             ]);
     }
 }

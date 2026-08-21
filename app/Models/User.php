@@ -28,15 +28,26 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Activitylog\LogOptions;
 
 //use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'type',
+    'timezone',
+    'preferences',
+    'default_location_id',
+    'is_active',
+])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasUuids, SoftDeletes, HasAuditLog;
@@ -54,7 +65,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'preferences' => 'array',
-            'type' => UserType::class
+            'type' => UserType::class,
+            'is_active' => 'boolean',
         ];
     }
 
@@ -66,6 +78,26 @@ class User extends Authenticatable
     public function defaultLocation(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'default_location_id');
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_active && in_array($this->type, UserType::cases(), true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->type === UserType::ADMIN;
+    }
+
+    public function isManager(): bool
+    {
+        return $this->type === UserType::MANAGER;
+    }
+
+    public function isTechnician(): bool
+    {
+        return $this->type === UserType::TECHNICIAN;
     }
 
     public function assignedAssets(): HasManyThrough

@@ -3,27 +3,26 @@
 namespace App\Filament\Resources\Core\AssetAssignments\Tables;
 
 use App\Enums\Icons;
+use App\Enums\V1\AssignmentType;
+use App\Filament\Resources\Core\Assets\AssetResource;
 use App\Models\User;
-use Filament\Tables\Table;
+use App\Models\V1\AssetAssignment;
+use App\Models\V1\Department;
 use App\Models\V1\Location;
 use App\Models\V1\WorkOrder;
-use App\Models\V1\Department;
-use Filament\Actions\Action;
-use App\Enums\V1\AssignmentType;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use App\Models\V1\AssetAssignment;
-use Filament\Tables\Filters\Filter;
-use Illuminate\Support\Facades\Log;
 use App\Services\V1\AssignmentService;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Notifications\Notification;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Forms\Components\DatePicker;
-use Illuminate\Database\Eloquent\Builder;
 use Filament\Tables\Filters\TernaryFilter;
-use App\Filament\Resources\Core\Assets\AssetResource;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 
 class AssetAssignmentsTable
 {
@@ -35,7 +34,7 @@ class AssetAssignmentsTable
                     ->label('Asset')
                     ->searchable()
                     ->sortable()
-                    ->url(fn($record) => AssetResource::getUrl('view', ['record' => $record->asset]))
+                    ->url(fn ($record) => AssetResource::getUrl('view', ['record' => $record->asset]))
                     ->openUrlInNewTab(),
                 TextColumn::make('assignment_type')->badge()
                     ->label('Type'),
@@ -54,7 +53,7 @@ class AssetAssignmentsTable
                     ->dateTime(config('ims.dateTimeFormat'))
                     ->sortable(),
                 TextColumn::make('returned_at')->dateTime(config('ims.dateTimeFormat'))
-                ->placeholder('-'),
+                    ->placeholder('-'),
                 IconColumn::make('is_active')->boolean(),
             ])
             ->filters([
@@ -71,8 +70,8 @@ class AssetAssignmentsTable
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('assigned_at', '>=', $date))
-                            ->when($data['to'], fn($q, $date) => $q->whereDate('assigned_at', '<=', $date));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('assigned_at', '>=', $date))
+                            ->when($data['to'], fn ($q, $date) => $q->whereDate('assigned_at', '<=', $date));
                     }),
             ])
             ->recordActions([
@@ -88,9 +87,8 @@ class AssetAssignmentsTable
                             Log::error('Failed to Return: ', [$exception->getMessage()]);
                         }
                     })
-                    ->visible(fn(AssetAssignment $record) => $record->is_active && !$record->returned_at),
+                    ->visible(fn (AssetAssignment $record) => $record->is_active && ! $record->returned_at),
                 ViewAction::make(),
-                EditAction::make(),
             ])->defaultSort('created_at', 'DESC');
     }
 }

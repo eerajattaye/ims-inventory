@@ -9,7 +9,14 @@ use Illuminate\Foundation\Queue\Queueable;
 
 class MonitorSlaBreaches implements ShouldQueue
 {
-    use Queueable, Dispatchable;
+    use Dispatchable, Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 300;
+
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
 
     /**
      * Create a new job instance.

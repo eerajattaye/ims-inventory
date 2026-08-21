@@ -14,7 +14,6 @@ use App\Models\V1\ProcurementOrder;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -25,9 +24,13 @@ class ProcurementOrderResource extends Resource
     protected static ?string $model = ProcurementOrder::class;
 
     protected static string|BackedEnum|null $navigationIcon = Icons::CART;
+
     protected static ?string $navigationLabel = 'Procurements';
-    protected static string|UnitEnum|null $navigationGroup = "Operation";
+
+    protected static string|UnitEnum|null $navigationGroup = 'Operation';
+
     protected static ?int $navigationSort = 2;
+
     protected static ?string $recordTitleAttribute = 'order_number';
 
     public static function form(Schema $schema): Schema

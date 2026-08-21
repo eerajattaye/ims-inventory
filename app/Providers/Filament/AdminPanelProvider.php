@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -19,7 +20,6 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use MrAdder\FilamentLogger\Resources\ActivityResource;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -35,10 +35,12 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Blue,
                 'purple' => Color::Purple[500]
             ])
+            // ->topNavigation()
             ->brandLogo(fn() => asset('assets/logo.png'))
             ->brandLogoHeight('4rem')
             ->sidebarWidth('17rem')
             ->maxContentWidth('full')
+            ->font('Inter', provider: GoogleFontProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
@@ -61,6 +63,8 @@ class AdminPanelProvider extends PanelProvider
                     ->label('Operation'),
                 NavigationGroup::make()
                     ->label('Inventory Management'),
+                NavigationGroup::make()
+                    ->label('Reports'),
                 NavigationGroup::make()
                     ->label('System'),
             ])
@@ -89,7 +93,12 @@ class AdminPanelProvider extends PanelProvider
                     ->formPanelWidth('40%')
                     ->emptyPanelBackgroundImageOpacity('90%')
                     ->emptyPanelBackgroundImageUrl('https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2'),
-            ])
-        ;
+                \Filament\Sentinel\SentinelPlugin::make()
+                    ->brand('Acme')                 // defaults to the panel/app name
+                    ->messagePrefix('ACM')           // ACM-500-087
+                    ->windowPosition('bottom-right')  // or ->fullPage() for a full-page 500
+                    ->email('help@acme.test')        // "Contact support" mailto:
+                    ->homeUrl('/admin'),
+            ]);
     }
 }

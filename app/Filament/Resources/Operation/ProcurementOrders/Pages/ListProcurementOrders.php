@@ -14,7 +14,7 @@ class ListProcurementOrders extends ListRecords
     {
         return [
             CreateAction::make()
-            ->label('Procurements'),
+                ->label('Procurements'),
         ];
     }
 }

@@ -8,12 +8,13 @@ use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
-use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditAssetType extends EditRecord
 {
     protected static string $resource = AssetTypeResource::class;
+
     protected static string|BackedEnum|null $navigationIcon = Icons::EDIT;
 
     protected function getHeaderActions(): array
@@ -23,7 +24,7 @@ class EditAssetType extends EditRecord
                 ->before(function ($record, DeleteAction $action): void {
                     // Check for dependent assets
                     if ($record->assets()->exists()) {
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->danger()
                             ->title('Cannot delete')
                             ->body('There are assets associated with this asset type. Please reassign or delete them first.')
@@ -32,7 +33,7 @@ class EditAssetType extends EditRecord
                     }
                     // Check for inventory stock records
                     if ($record->inventoryStocks()->exists()) {
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->danger()
                             ->title('Cannot delete')
                             ->body('This asset type has inventory stock records. Remove stock first.')
@@ -41,7 +42,7 @@ class EditAssetType extends EditRecord
                     }
                     // Check for procurement items
                     if ($record->procurementItems()->exists()) {
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->danger()
                             ->title('Cannot delete')
                             ->body('This asset type is used in procurement orders.')
@@ -50,7 +51,7 @@ class EditAssetType extends EditRecord
                     }
                     // Check for asset components
                     if ($record->assetComponents()->exists()) {
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->danger()
                             ->title('Cannot delete')
                             ->body('This asset type is used as a component in assets.')

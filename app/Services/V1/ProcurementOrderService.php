@@ -26,21 +26,14 @@ class ProcurementOrderService
 
             foreach ($order->items as $item) {
                 $key = "item_{$item->id}";
-                $qty = $data[$key] ?? 0;
+                $qty = (int) ($data[$key] ?? 0);
                 if ($qty > 0) {
-                    // Update item received quantity
-                    $item->quantity_received += $qty;
-                    if ($item->quantity_received >= $item->quantity_ordered) {
-                        $item->status = ProcurementItemStatus::RECEIVED->value;
-                    } else {
-                        $item->status = ProcurementItemStatus::PARTIALLY_RECEIVED->value;
-                    }
-                    $item->save();
+                    $item->receive($qty);
 
                     // Update inventory stock
                     $stock = \App\Models\V1\InventoryStock::firstOrCreate(
                         [
-                            'warehouse_id' => $order->default_warehouse_id, // You may need to set default warehouse
+                            'warehouse_id' => $warehouseId,
                             'asset_type_id' => $item->asset_type_id,
                         ],
                         [
@@ -67,9 +60,9 @@ class ProcurementOrderService
             // Update order status
             $allReceived = $order->items()->where('status', '!=', ProcurementItemStatus::RECEIVED->value)->doesntExist();
             if ($allReceived) {
-                $order->status = ProcurementOrderStatus::RECEIVED->value;
+                $order->status = ProcurementOrderStatus::RECEIVED;
             } else {
-                $order->status = ProcurementOrderStatus::PARTIALLY_RECEIVED->value;
+                $order->status = ProcurementOrderStatus::PARTIALLY_RECEIVED;
             }
             $order->actual_delivery_date = now();
             $order->save();

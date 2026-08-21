@@ -4,9 +4,10 @@ namespace App\Notifications;
 
 use App\Models\V1\InventoryStock;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class LowStockNotification extends Notification
+class LowStockNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -34,10 +35,10 @@ class LowStockNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return \Filament\Notifications\Notification::make()
-            ->title('Asset Assigned')
-            ->body("Low Stock Alert: {$this->stock->assetType->name}")
-            ->icon('heroicon-o-computer-desktop')
-            ->success()
+            ->title('Low Stock Alert')
+            ->body("{$this->stock->assetType->name} at {$this->stock->warehouse->name}: {$this->stock->quantity_available} available (reorder point: {$this->stock->reorder_point}).")
+            ->icon('heroicon-o-exclamation-triangle')
+            ->warning()
             ->getDatabaseMessage();
     }
 }

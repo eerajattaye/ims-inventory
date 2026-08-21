@@ -2,10 +2,9 @@
 
 namespace App\Filament\Resources\Core\AssetAssignments\Pages;
 
-use Filament\Actions\ViewAction;
-use Filament\Actions\DeleteAction;
-use Filament\Resources\Pages\EditRecord;
 use App\Filament\Resources\Core\AssetAssignments\AssetAssignmentResource;
+use Filament\Actions\ViewAction;
+use Filament\Resources\Pages\EditRecord;
 
 class EditAssetAssignment extends EditRecord
 {
@@ -15,7 +14,6 @@ class EditAssetAssignment extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
         ];
     }
 }

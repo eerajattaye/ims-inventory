@@ -19,15 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-
 class InventoryTransferResource extends Resource
 {
     protected static ?string $model = InventoryTransfer::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-    protected static string|UnitEnum|null $navigationGroup = 'Inventory Management';
-    protected static ?int $navigationSort = 5;
 
+    protected static string|UnitEnum|null $navigationGroup = 'Inventory Management';
+
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $recordTitleAttribute = 'asset_type_id';
 

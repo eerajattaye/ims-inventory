@@ -2,15 +2,15 @@
 
 namespace App\Filament\Resources\Core\AssetCategories\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Livewire;
 use App\Livewire\Category\AssetByCategory;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Forms\Components\Repeater\TableColumn;
+use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AssetCategoryInfolist
 {
@@ -42,7 +42,7 @@ class AssetCategoryInfolist
                                 ->badge()
                                 ->color('info')
                                 ->formatStateUsing(
-                                    fn($state) => str($state)
+                                    fn ($state) => str($state)
                                         ->replace('_', ' ')
                                         ->title()
                                 ),
@@ -107,7 +107,7 @@ class AssetCategoryInfolist
                     ->schema([
                         Livewire::make(
                             AssetByCategory::class,
-                            static fn($record) => ['category' => $record]
+                            static fn ($record) => ['category' => $record]
                         ),
 
                     ])

@@ -27,6 +27,7 @@ class ProcurementOrder extends BaseModel
             'order_date' => 'date',
             'expected_delivery_date' => 'date',
             'actual_delivery_date' => 'date',
+            'approved_at' => 'datetime',
             'type' => ProcurementOrderType::class,
             'status' => ProcurementOrderStatus::class,
             'subtotal' => 'decimal:2',
@@ -115,6 +116,45 @@ class ProcurementOrder extends BaseModel
     }
 
     // Business Logic
+
+    public function submit(): void
+    {
+        if ($this->status !== ProcurementOrderStatus::DRAFT) {
+            throw new \LogicException('Only draft procurement orders can be submitted.');
+        }
+
+        if ($this->items()->doesntExist()) {
+            throw new \LogicException('A procurement order must contain at least one item.');
+        }
+
+        $this->update(['status' => ProcurementOrderStatus::SUBMITTED]);
+    }
+
+    public function approve(User $approver): void
+    {
+        if ($this->status !== ProcurementOrderStatus::SUBMITTED) {
+            throw new \LogicException('Only submitted procurement orders can be approved.');
+        }
+
+        $history = $this->approval_history ?? [];
+        $history['approved_' . now()->format('YmdHis')] = "Approved by {$approver->name} ({$approver->id})";
+
+        $this->update([
+            'status' => ProcurementOrderStatus::APPROVED,
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+            'approval_history' => $history,
+        ]);
+    }
+
+    public function markAsOrdered(): void
+    {
+        if ($this->status !== ProcurementOrderStatus::APPROVED) {
+            throw new \LogicException('Only approved procurement orders can be marked as ordered.');
+        }
+
+        $this->update(['status' => ProcurementOrderStatus::ORDERED]);
+    }
 
     /**
      * @throws \Throwable

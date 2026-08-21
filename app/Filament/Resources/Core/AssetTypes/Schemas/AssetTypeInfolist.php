@@ -12,7 +12,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Enums\TextSize;
 use ToneGabes\Filament\Icons\Enums\Phosphor;
 
 class AssetTypeInfolist
@@ -95,7 +94,7 @@ class AssetTypeInfolist
                                 EmptyState::make('No Technical schemas')
                                     ->icon(Icons::TERMINAL)
                                     ->contained(false)
-                                    ->hidden(fn($record) => $record->component_schema || $record->accessory_schema || $record->network_schema),
+                                    ->hidden(fn ($record) => $record->component_schema || $record->accessory_schema || $record->network_schema),
                                 Group::make()
                                     ->schema([
                                         KeyValueEntry::make('component_schema')
@@ -104,7 +103,7 @@ class AssetTypeInfolist
                                             ->label('Accessory Schema'),
                                         KeyValueEntry::make('network_schema')
                                             ->label('Network Schema'),
-                                    ])->visible(fn($record) => $record->component_schema || $record->accessory_schema || $record->network_schema),
+                                    ])->visible(fn ($record) => $record->component_schema || $record->accessory_schema || $record->network_schema),
                             ]),
                     ]),
 
@@ -118,11 +117,11 @@ class AssetTypeInfolist
                                 EmptyState::make('No Specifications')
                                     ->icon(Icons::CPU)
                                     ->contained(false)
-                                    ->hidden(fn($record) => $record->specifications),
+                                    ->hidden(fn ($record) => $record->specifications),
 
                                 KeyValueEntry::make('specifications')
                                     ->hiddenLabel()
-                                    ->visible(fn($record) => $record->specifications),
+                                    ->visible(fn ($record) => $record->specifications),
                             ]),
 
                         Section::make('Default Attributes')
@@ -133,10 +132,10 @@ class AssetTypeInfolist
                                 EmptyState::make('No Specifications')
                                     ->icon(Icons::SLIDER_HORIZONTAL)
                                     ->contained(false)
-                                    ->hidden(fn($record) => $record->default_attributes),
+                                    ->hidden(fn ($record) => $record->default_attributes),
                                 KeyValueEntry::make('default_attributes')
                                     ->hiddenLabel()
-                                    ->visible(fn($record) => $record->default_attributes),
+                                    ->visible(fn ($record) => $record->default_attributes),
                             ]),
 
                         Section::make('Power & Environmental')
@@ -146,18 +145,18 @@ class AssetTypeInfolist
                                 EmptyState::make('No Specifications')
                                     ->icon('heroicon-o-bolt')
                                     ->contained(false)
-                                    ->hidden(fn($record) => $record->power_requirements || $record->environmental_requirements || $record->compliance_class),
+                                    ->hidden(fn ($record) => $record->power_requirements || $record->environmental_requirements || $record->compliance_class),
                                 KeyValueEntry::make('power_requirements')
                                     ->label('Power Requirements')
-                                    ->visible(fn($record) => $record->power_requirements),
+                                    ->visible(fn ($record) => $record->power_requirements),
                                 KeyValueEntry::make('environmental_requirements')
                                     ->label('Environmental Requirements')
-                                    ->visible(fn($record) => $record->environmental_requirements),
+                                    ->visible(fn ($record) => $record->environmental_requirements),
                                 TextEntry::make('compliance_class')
                                     ->badge()
                                     ->color('info')
                                     ->placeholder('Not Defined')
-                                    ->visible(fn($record) => $record->compliance_class),
+                                    ->visible(fn ($record) => $record->compliance_class),
                             ]),
 
                         Section::make('Assets of This Type')
@@ -168,7 +167,7 @@ class AssetTypeInfolist
                                 EmptyState::make('No Specifications')
                                     ->icon('heroicon-o-server-stack')
                                     ->contained(false)
-                                    ->visible(fn($record) => empty($record->assets)),
+                                    ->visible(fn ($record) => empty($record->assets)),
                                 RepeatableEntry::make('assets')
                                     ->hiddenLabel()
                                     ->table([

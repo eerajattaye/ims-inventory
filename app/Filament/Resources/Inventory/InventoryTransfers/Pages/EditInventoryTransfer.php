@@ -16,8 +16,7 @@ class EditInventoryTransfer extends EditRecord
         return [
             ViewAction::make(),
             DeleteAction::make()
-                ->visible(fn ($record): bool =>
-                    $record->isPending() || $record->isRejected()
+                ->visible(fn ($record): bool => $record->isPending() || $record->isRejected()
                 ),
         ];
     }

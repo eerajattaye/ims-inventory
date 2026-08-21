@@ -16,7 +16,7 @@ class AssetDeleteAction extends DeleteAction
             ->modalDescription('Are you sure you want to delete this asset? It will be soft‑deleted and can be restored later.')
             ->modalIcon(Icons::DELETE)
             ->before(function ($record, DeleteAction $action): void {
-                if($record->status === AssetStatus::IN_USE){
+                if ($record->status === AssetStatus::IN_USE) {
                     Notification::make()->danger()->title('Cannot delete')
                         ->body('This asset is used in use')
                         ->send();

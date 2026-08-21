@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Core\SoftwareLicenses\Pages;
 
-use Filament\Actions\ViewAction;
+use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\RestoreAction;
 use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use App\Filament\Resources\Core\SoftwareLicenses\SoftwareLicenseResource;
 
 class EditSoftwareLicense extends EditRecord
 {

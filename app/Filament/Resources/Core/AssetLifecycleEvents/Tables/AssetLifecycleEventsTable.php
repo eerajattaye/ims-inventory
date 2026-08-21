@@ -2,16 +2,15 @@
 
 namespace App\Filament\Resources\Core\AssetLifecycleEvents\Tables;
 
-use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use App\Filament\Resources\Core\Assets\AssetResource;
 use Filament\Actions\ViewAction;
-use Filament\Tables\Filters\Filter;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Forms\Components\DatePicker;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use ToneGabes\Filament\Icons\Enums\Phosphor;
-use App\Filament\Resources\Core\Assets\AssetResource;
 
 class AssetLifecycleEventsTable
 {
@@ -24,7 +23,7 @@ class AssetLifecycleEventsTable
                     ->dateTime(config('ims.dateTimeFormat'))
                     ->sortable(),
                 TextColumn::make('asset.name')
-                    ->url(fn($record) => AssetResource::getUrl('view', ['record' => $record->asset]))
+                    ->url(fn ($record) => AssetResource::getUrl('view', ['record' => $record->asset]))
                     ->icon(Phosphor::LinkDuotone)
                     ->label('Asset')
                     ->searchable()
@@ -76,8 +75,8 @@ class AssetLifecycleEventsTable
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['from_date'], fn($q, $date) => $q->whereDate('event_at', '>=', $date))
-                            ->when($data['to_date'], fn($q, $date) => $q->whereDate('event_at', '<=', $date));
+                            ->when($data['from_date'], fn ($q, $date) => $q->whereDate('event_at', '>=', $date))
+                            ->when($data['to_date'], fn ($q, $date) => $q->whereDate('event_at', '<=', $date));
                     }),
             ])
             ->recordActions([

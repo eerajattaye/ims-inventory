@@ -16,6 +16,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -50,6 +51,7 @@ class UsersTable
                     ->label('Role')
                     ->sortable()
                     ->searchable(),
+                IconColumn::make('is_active')->boolean()->label('Active'),
                 TextColumn::make('defaultLocation.name')
                     ->label('Default Location')
                     ->sortable()
@@ -81,6 +83,7 @@ class UsersTable
                     Action::make('reset_password')
                         ->label('Reset Password')
                         ->icon('heroicon-o-key')
+                        ->authorize(fn(): bool => auth()->user()->isAdmin())
                         ->schema([
                             TextInput::make('password')
                                 ->password()
@@ -106,6 +109,7 @@ class UsersTable
                 BulkActionGroup::make([
                     BulkAction::make('bulk_verify')
                         ->label('Verify Emails')
+                        ->authorize(fn(): bool => auth()->user()->isAdmin())
                         ->action(fn($records) => $records->each->update(['email_verified_at' => now()])),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),

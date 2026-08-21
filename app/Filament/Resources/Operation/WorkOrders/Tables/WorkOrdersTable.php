@@ -13,6 +13,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -51,28 +52,50 @@ class WorkOrdersTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                Action::make('submit')
+                    ->label('Submit')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->requiresConfirmation()
+                    ->action(fn (WorkOrder $record) => $record->submit())
+                    ->visible(fn (WorkOrder $record): bool => $record->status === WorkOrderStatus::DRAFT),
+                Action::make('approve')
+                    ->label('Approve')
+                    ->icon('heroicon-o-check-badge')
+                    ->requiresConfirmation()
+                    ->authorize(fn (): bool => auth()->user()->isAdmin() || auth()->user()->isManager())
+                    ->action(fn (WorkOrder $record) => $record->approve(auth()->user()))
+                    ->visible(fn (WorkOrder $record): bool => $record->status === WorkOrderStatus::SUBMITTED),
                 Action::make('start')
                     ->label('Start Work')
                     ->icon('heroicon-o-play')
                     ->requiresConfirmation()
                     ->action(function (WorkOrder $record): void {
-                        $record->status = WorkOrderStatus::IN_PROGRESS->value;
-                        $record->started_at = now();
-                        $record->save();
+                        $record->start();
                         Notification::make()->success()->title('Work order started')->send();
                     })
-                    ->visible(fn(WorkOrder $record): bool => $record->status === WorkOrderStatus::APPROVED->value),
+                    ->visible(fn (WorkOrder $record): bool => $record->status === WorkOrderStatus::APPROVED),
                 Action::make('complete')
                     ->label('Complete')
                     ->icon('heroicon-o-check')
                     ->requiresConfirmation()
                     ->action(function (WorkOrder $record): void {
-                        $record->status = WorkOrderStatus::COMPLETED->value;
-                        $record->completed_at = now();
-                        $record->save();
+                        $record->complete(auth()->user());
                         Notification::make()->success()->title('Work order completed')->send();
                     })
-                    ->visible(fn(WorkOrder $record): bool => $record->status === WorkOrderStatus::IN_PROGRESS->value),
+                    ->visible(fn (WorkOrder $record): bool => $record->status === WorkOrderStatus::IN_PROGRESS),
+                Action::make('close')
+                    ->label('Close')
+                    ->requiresConfirmation()
+                    ->schema([Textarea::make('closure_notes')])
+                    ->action(fn (WorkOrder $record, array $data) => $record->close($data['closure_notes'] ?? null))
+                    ->visible(fn (WorkOrder $record): bool => $record->status === WorkOrderStatus::COMPLETED),
+                Action::make('cancel')
+                    ->label('Cancel')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->schema([Textarea::make('reason')->required()])
+                    ->action(fn (WorkOrder $record, array $data) => $record->cancel($data['reason']))
+                    ->visible(fn (WorkOrder $record): bool => ! in_array($record->status, [WorkOrderStatus::COMPLETED, WorkOrderStatus::CLOSED, WorkOrderStatus::CANCELLED], true)),
                 ViewAction::make(),
                 EditAction::make(),
             ])

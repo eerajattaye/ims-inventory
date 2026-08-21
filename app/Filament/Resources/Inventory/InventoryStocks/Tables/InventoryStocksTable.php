@@ -3,23 +3,17 @@
 namespace App\Filament\Resources\Inventory\InventoryStocks\Tables;
 
 use App\Enums\V2\InventoryTransactionType;
-use App\Models\V1\AssetType;
 use App\Models\V1\InventoryStock;
 use App\Models\V1\InventoryWarehouse;
 use App\Services\V1\InventoryService;
 use App\Services\V1\InventoryTransferService;
-use Devletes\FilamentProgressBar\Infolists\Components\ProgressBarEntry;
 use Devletes\FilamentProgressBar\Tables\Columns\ProgressBarColumn;
-use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -52,13 +46,13 @@ class InventoryStocksTable
                     ->numeric(),
                 ProgressBarColumn::make('quantity_available')
                     ->label('Available')
-                    ->getStateUsing(fn($record) => [
+                    ->getStateUsing(fn ($record) => [
                         'progress' => $record->quantity_available,
                         'total' => 100,
                     ]),
                 //                TextColumn::make('quantity_available')
-//                    ->numeric()
-//                    ->color(fn($state) => $state <= 0 ? 'danger' : 'success'),
+                //                    ->numeric()
+                //                    ->color(fn($state) => $state <= 0 ? 'danger' : 'success'),
                 TextColumn::make('reorder_point')
                     ->numeric(),
                 TextColumn::make('unit_cost')
@@ -69,7 +63,7 @@ class InventoryStocksTable
                     ->boolean()
                     ->trueIcon('heroicon-o-exclamation-triangle')
                     ->trueColor('danger')
-                    ->getStateUsing(fn(InventoryStock $record): bool => $record->isBelowReorderPoint()),
+                    ->getStateUsing(fn (InventoryStock $record): bool => $record->isBelowReorderPoint()),
             ])
             ->filters([
                 SelectFilter::make('warehouse_id')
@@ -80,7 +74,7 @@ class InventoryStocksTable
                     ->relationship('assetType', 'name'),
                 Filter::make('below_reorder')
                     ->label('Below Reorder Point')
-                    ->query(fn(Builder $query): Builder => $query->whereRaw('quantity_on_hand <= reorder_point')),
+                    ->query(fn (Builder $query): Builder => $query->whereRaw('quantity_on_hand <= reorder_point')),
             ])
             ->recordActions([
                 ActionGroup::make([
@@ -116,7 +110,7 @@ class InventoryStocksTable
                                 ->numeric()
                                 ->required()
                                 ->minValue(1)
-                                ->maxValue(fn(InventoryStock $record) => $record->quantity_available),
+                                ->maxValue(fn (InventoryStock $record) => $record->quantity_available),
                             Textarea::make('reason'),
                             // Select::make('work_order_id')
                             //     ->relationship('workOrder', 'work_order_number')
@@ -138,7 +132,7 @@ class InventoryStocksTable
                                 ->title('Stock issued')
                                 ->body("Removed {$data['quantity']} units from {$record->assetType->name}")
                                 ->send();
-                        })->visible(fn(InventoryStock $record): bool => $record->quantity_available > 0),
+                        })->visible(fn (InventoryStock $record): bool => $record->quantity_available > 0),
                     Action::make('reserve')
                         ->label('Reserve')
                         ->icon('heroicon-o-lock-closed')
@@ -148,7 +142,7 @@ class InventoryStocksTable
                                 ->numeric()
                                 ->required()
                                 ->minValue(1)
-                                ->maxValue(fn(InventoryStock $record) => $record->quantity_available),
+                                ->maxValue(fn (InventoryStock $record) => $record->quantity_available),
                         ])
                         ->action(function (InventoryStock $record, array $data): void {
                             $record->reserve($data['quantity']);
@@ -157,7 +151,7 @@ class InventoryStocksTable
                                 ->title('Stock reserved')
                                 ->body("Reserved {$data['quantity']} units of {$record->assetType->name}")
                                 ->send();
-                        })->visible(fn(InventoryStock $record): bool => $record->quantity_available > 0),
+                        })->visible(fn (InventoryStock $record): bool => $record->quantity_available > 0),
                     Action::make('release_reservation')
                         ->label('Release Reservation')
                         ->icon('heroicon-o-lock-open')
@@ -167,7 +161,7 @@ class InventoryStocksTable
                                 ->numeric()
                                 ->required()
                                 ->minValue(1)
-                                ->maxValue(fn(InventoryStock $record) => $record->quantity_reserved),
+                                ->maxValue(fn (InventoryStock $record) => $record->quantity_reserved),
                         ])
                         ->action(function (InventoryStock $record, array $data): void {
                             $record->releaseReservation($data['quantity']);
@@ -176,7 +170,7 @@ class InventoryStocksTable
                                 ->title('Reservation released')
                                 ->body("Released {$data['quantity']} units of {$record->assetType->name}")
                                 ->send();
-                        })->visible(fn(InventoryStock $record): bool => $record->quantity_reserved > 0),
+                        })->visible(fn (InventoryStock $record): bool => $record->quantity_reserved > 0),
                     Action::make('request_transfer')
                         ->modalWidth('lg')
                         ->label('Transfer')
@@ -190,7 +184,7 @@ class InventoryStocksTable
                                 ->numeric()
                                 ->required()
                                 ->minValue(1)
-                                ->maxValue(fn(InventoryStock $record) => $record->quantity_available),
+                                ->maxValue(fn (InventoryStock $record) => $record->quantity_available),
                             Textarea::make('reason')->required(),
                             TextInput::make('transfer_cost')->numeric()->prefix(config('ims.finance.currency')),
                             TextInput::make('carrier'),
@@ -207,10 +201,10 @@ class InventoryStocksTable
                                 $data['carrier'] ?? null
                             );
                             Notification::make()->success()->title('Transfer request submitted')->send();
-                        })->visible(fn(InventoryStock $record): bool => $record->quantity_available > 0),
+                        })->visible(fn (InventoryStock $record): bool => $record->quantity_available > 0),
                     ViewAction::make(),
                     EditAction::make(),
-                ])
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -221,7 +215,7 @@ class InventoryStocksTable
                                 ->numeric()
                                 ->required(),
                         ])
-                        ->action(fn($records, array $data) => $records->each->update(['reorder_point' => $data['reorder_point']])),
+                        ->action(fn ($records, array $data) => $records->each->update(['reorder_point' => $data['reorder_point']])),
                 ]),
             ]);
     }

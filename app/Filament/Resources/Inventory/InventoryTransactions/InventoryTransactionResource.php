@@ -24,8 +24,11 @@ class InventoryTransactionResource extends Resource
     protected static ?string $model = InventoryTransaction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
+
     protected static string|UnitEnum|null $navigationGroup = 'Inventory Management';
-    protected static ?int $navigationSort =  3;
+
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $recordTitleAttribute = 'reference_number';
 
     public static function form(Schema $schema): Schema

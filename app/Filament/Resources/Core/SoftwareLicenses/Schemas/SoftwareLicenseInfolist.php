@@ -4,14 +4,13 @@ namespace App\Filament\Resources\Core\SoftwareLicenses\Schemas;
 
 use App\Enums\Icons;
 use Devletes\FilamentProgressBar\Infolists\Components\ProgressBarEntry;
-use Filament\Schemas\Schema;
-use Filament\Support\Enums\TextSize;
-use Filament\Support\Enums\FontWeight;
-use Filament\Schemas\Components\Section;
 use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
 
 class SoftwareLicenseInfolist
 {
@@ -63,28 +62,30 @@ class SoftwareLicenseInfolist
                             ->suffix(' In Use'),
                         TextEntry::make('available_seats')
                             ->label('Available Seats')
-                            ->color(fn($state) => $state > 0 ? 'success' : 'danger')
+                            ->color(fn ($state) => $state > 0 ? 'success' : 'danger')
                             ->suffix(' Remaining'),
-//                        ProgressBarEntry::make('seat_usage_percentage')
-//                            ->label('Seat Utilization')
-//                            ->state(fn($record) => [
-//                                'progress' => $record->used_seats,
-//                                'total' => $record->total_seats
-//                            ])
-//                            ->thresholdDirection('descending')
-//                            ->warningThreshold(40)   // ≥ 40% → warning
-//                            ->dangerThreshold(20)   // ≥ 20% → danger
-//                        ,
+                        //                        ProgressBarEntry::make('seat_usage_percentage')
+                        //                            ->label('Seat Utilization')
+                        //                            ->state(fn($record) => [
+                        //                                'progress' => $record->used_seats,
+                        //                                'total' => $record->total_seats
+                        //                            ])
+                        //                            ->thresholdDirection('descending')
+                        //                            ->warningThreshold(40)   // ≥ 40% → warning
+                        //                            ->dangerThreshold(20)   // ≥ 20% → danger
+                        //                        ,
                         TextEntry::make('seat_usage_percentage')
                             ->label('Seat Utilization')
                             ->getStateUsing(function ($record) {
                                 if ($record->total_seats <= 0) {
                                     return '0%';
                                 }
-                                return round(($record->used_seats / $record->total_seats) * 100, 2) . '%';
+
+                                return round(($record->used_seats / $record->total_seats) * 100, 2).'%';
                             })
                             ->color(function ($state) {
-                                $value = (float)str_replace('%', '', $state);
+                                $value = (float) str_replace('%', '', $state);
+
                                 return match (true) {
                                     $value >= 90 => 'danger',
                                     $value >= 70 => 'warning',
@@ -114,7 +115,7 @@ class SoftwareLicenseInfolist
                         TextEntry::make('expiry_date')
                             ->label('Expiry Date')
                             ->date()
-                            ->color(fn($state) => $state && now()->gt($state) ? 'danger' : 'success'),
+                            ->color(fn ($state) => $state && now()->gt($state) ? 'danger' : 'success'),
                         TextEntry::make('renewal_type')
                             ->label('Renewal Type')
                             ->placeholder('N/A')

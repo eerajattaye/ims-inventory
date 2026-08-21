@@ -9,9 +9,10 @@ use App\Models\V1\Department;
 use App\Models\V1\Location;
 use App\Models\V1\WorkOrder;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class AssetAssignedNotification extends Notification
+class AssetAssignedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

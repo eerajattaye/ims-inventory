@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Events\MaintenanceDue;
 use App\Models\V1\Asset;
+use App\Services\V1\AlertService;
 use Carbon\Carbon;
-use Filament\Notifications\Notification;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,14 +18,15 @@ class CheckMaintenanceDue extends Command
      */
     public function handle()
     {
-        $assets = Asset::where('next_maintenance_date', '<=', Carbon::today())
+        $assets = Asset::whereNotNull('next_maintenance_date')
+            ->where('next_maintenance_date', '<=', Carbon::today())
             ->where('is_active', true)
             ->get();
 
-//        Notification::make()
-//            ->title('')
-//        ;
+        $assets->each(static fn (Asset $asset) => AlertService::maintenanceDue($asset));
 
-        $this->info("Checked maintenance for " . $assets->count() . " assets.");
+        $this->info("Created or refreshed {$assets->count()} maintenance alerts.");
+
+        return self::SUCCESS;
     }
 }

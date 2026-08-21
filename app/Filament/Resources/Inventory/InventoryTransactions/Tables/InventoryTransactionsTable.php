@@ -27,7 +27,7 @@ class InventoryTransactionsTable
                 TextColumn::make('assetType.name')->label('Asset Type')->searchable(),
                 TextColumn::make('quantity')
                     ->numeric()
-                    ->color(fn($state, $record) => in_array($record->transaction_type,
+                    ->color(fn ($state, $record) => in_array($record->transaction_type,
                         ['receive', 'adjustment_add', 'return']) ? 'success' : 'danger'),
                 TextColumn::make('quantity_before')
                     ->numeric()
@@ -55,8 +55,8 @@ class InventoryTransactionsTable
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['from_date'], fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['to_date'], fn($q, $date) => $q->whereDate('created_at', '<=', $date));
+                            ->when($data['from_date'], fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['to_date'], fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
                     }),
             ])
             ->recordActions([

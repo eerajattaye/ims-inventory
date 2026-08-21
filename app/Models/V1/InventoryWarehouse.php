@@ -91,16 +91,19 @@ class InventoryWarehouse extends BaseModel
     // Business Logic
     public function canReceiveStock(): bool
     {
-        return $this->is_active && !in_array($this->type, ['quarantine', 'repair']);
+        return $this->is_active && !in_array($this->type, [
+            InventoryWarehouseType::QUARANTINE,
+            InventoryWarehouseType::REPAIR,
+        ], true);
     }
 
     public function canShipStock(): bool
     {
-        return $this->is_active && $this->type !== 'quarantine';
+        return $this->is_active && $this->type !== InventoryWarehouseType::QUARANTINE;
     }
 
     public function isQuarantine(): bool
     {
-        return $this->type === InventoryWarehouseType::Quarantine;
+        return $this->type === InventoryWarehouseType::QUARANTINE;
     }
 }

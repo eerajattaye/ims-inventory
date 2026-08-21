@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Core\AssetComponents\Pages;
 
-use Filament\Actions\ViewAction;
-use Filament\Actions\DeleteAction;
-use Filament\Resources\Pages\EditRecord;
 use App\Filament\Resources\Core\AssetComponents\AssetComponentResource;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
+use Filament\Resources\Pages\EditRecord;
 
 class EditAssetComponent extends EditRecord
 {

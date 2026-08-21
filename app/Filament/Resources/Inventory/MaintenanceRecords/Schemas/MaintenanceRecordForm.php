@@ -40,7 +40,8 @@ class MaintenanceRecordForm
                                     titleAttribute: 'name',
                                     modifyQueryUsing: fn($query) => $query->where('is_active', true)->orderBy('name')
                                 )
-                                ->required()
+                                ->disabled()
+                                ->dehydrated(false)
                                 ->searchable()
                                 ->preload()
                                 ->native(false)
@@ -67,7 +68,7 @@ class MaintenanceRecordForm
                                     name: 'workOrder',
                                     titleAttribute: 'work_order_number',
                                     modifyQueryUsing: fn($query) => $query
-                                        ->whereIn('status', ['open', 'in_progress', 'on_hold'])
+                                        ->whereIn('status', ['submitted', 'approved', 'in_progress', 'on_hold'])
                                         ->orderBy('work_order_number')
                                 )
                                 ->searchable()
@@ -97,15 +98,7 @@ class MaintenanceRecordForm
                                 ->required()
                                 ->native(false)
                                 ->prefixIcon('heroicon-o-signal')
-                                ->live()
-                                ->helperText('Current state of this maintenance record.')
-                                ->afterStateUpdated(function (Set $set, $state) {
-                                    match ($state->value ?? $state) {
-                                        'in_progress', MaintenanceStatus::IN_PROGRESS => $set('started_at', now()),
-                                        'completed', MaintenanceStatus::COMPLETED => $set('completed_at', now()),
-                                        default => null,
-                                    };
-                                }),
+                                ->helperText('Use Start, Complete, Defer, or Cancel actions to change status.'),
 
                             // ── Description ──
                             RichEditor::make('description')

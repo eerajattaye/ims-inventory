@@ -20,12 +20,12 @@ class EditProcurementOrder extends EditRecord
             ViewAction::make(),
             DeleteAction::make()
                 ->before(function ($record, DeleteAction $action): void {
-                    if (!in_array($record->status, ['draft', 'cancelled'])) {
+                    if (! in_array($record->status, ['draft', 'cancelled'])) {
                         Notification::make()->danger()
                             ->title('Cannot delete')
                             ->body('Only draft or cancelled orders can be deleted')
                             ->send();
-                       $action->cancel();
+                        $action->cancel();
                     }
                 }),
             ForceDeleteAction::make(),

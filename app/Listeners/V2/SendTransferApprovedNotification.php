@@ -4,24 +4,21 @@ namespace App\Listeners\V2;
 
 use App\Events\V1\AssetTransferApproved;
 use Filament\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class SendTransferApprovedNotification implements ShouldQueue
+class SendTransferApprovedNotification implements ShouldQueueAfterCommit
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
+    public int $tries = 3;
 
-    /**
-     * Handle the event.
-     */
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
+
     public function handle(AssetTransferApproved $event): void
     {
         $transfer = $event->transfer;
+        if (! $transfer->requestedBy?->is_active) {
+            return;
+        }
 
         Notification::make()
             ->title('Transfer Approved')
@@ -29,8 +26,6 @@ class SendTransferApprovedNotification implements ShouldQueue
                 "Asset {$transfer->asset->name} transfer to {$transfer->toLocation->name} has been approved."
             )
             ->success()
-            ->sendToDatabase(
-                $transfer->requestedBy
-            );
+            ->sendToDatabase($transfer->requestedBy);
     }
 }

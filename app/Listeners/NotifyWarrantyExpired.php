@@ -6,20 +6,15 @@ use App\Events\V1\WarrantyExpired;
 use App\Notifications\WarrantyExpiredNotification;
 use App\Services\NotificationService;
 use App\Services\V1\AlertService;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class NotifyWarrantyExpired
+class NotifyWarrantyExpired implements ShouldQueueAfterCommit
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
+    public int $tries = 3;
 
-    /**
-     * Handle the event.
-     */
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
+
     public function handle(WarrantyExpired $event): void
     {
         AlertService::create($event->toAlert());

@@ -31,18 +31,18 @@ class RequestTransferAction extends Action
                     ->options(Location::where('is_active', true)->pluck('name', 'id'))
                     ->required()
                     ->afterStateUpdated(function ($state, $record, Get $get, Set $set): void {
-                        if($state) {
-                           if($record->location_id === $state) {
-                               Notification::make()
-                                   ->title('Error')
-                                   ->body('Destination location cannot be the same as the asset\'s current location.')
-                                   ->danger()
-                                   ->send();
-                               $set('to_location_id', null);
-                           }
+                        if ($state) {
+                            if ($record->location_id === $state) {
+                                Notification::make()
+                                    ->title('Error')
+                                    ->body('Destination location cannot be the same as the asset\'s current location.')
+                                    ->danger()
+                                    ->send();
+                                $set('to_location_id', null);
+                            }
                         }
                     })
-                ->live(onBlur: true),
+                    ->live(onBlur: true),
                 Textarea::make('reason')
                     ->required()
                     ->rows(3)
@@ -68,6 +68,6 @@ class RequestTransferAction extends Action
                     ));
                 Notification::make()->success()->title('Transfer request submitted')->send();
             })
-            ->visible(fn(Asset $record) => !$record->assignments()->where('is_active', true)->exists());
+            ->visible(fn (Asset $record) => ! $record->assignments()->where('is_active', true)->exists());
     }
 }

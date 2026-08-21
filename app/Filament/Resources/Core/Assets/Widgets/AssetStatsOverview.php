@@ -10,13 +10,15 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 class AssetStatsOverview extends StatsOverviewWidget
 {
     protected ?string $pollingInterval = '60s';
-    public function getColumns(): int | array
+
+    public function getColumns(): int|array
     {
         return [
             'md' => 4,
             'xl' => 5,
         ];
     }
+
     protected function getStats(): array
     {
         return [

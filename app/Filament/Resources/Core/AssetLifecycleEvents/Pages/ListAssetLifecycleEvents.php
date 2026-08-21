@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Core\AssetLifecycleEvents\Pages;
 
-use Filament\Resources\Pages\ListRecords;
 use App\Filament\Resources\Core\AssetLifecycleEvents\AssetLifecycleEventResource;
+use Filament\Resources\Pages\ListRecords;
 
 class ListAssetLifecycleEvents extends ListRecords
 {
